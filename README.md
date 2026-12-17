@@ -1,5 +1,9 @@
 # StockWise
 
+**[Open dashboard](https://aditya-kusale.github.io/StockWise-Inventory-Dashboard/)** · [Browse inventory](https://aditya-kusale.github.io/StockWise-Inventory-Dashboard/#inventory) · [Compare categories](https://aditya-kusale.github.io/StockWise-Inventory-Dashboard/#categories)
+
+Select a category to see its products, or use the restock alert to show only items running low. Changes stay in the current browser. Export a CSV before switching devices.
+
 Track products, stock levels and inventory value in Indian rupees. The dashboard runs in a browser with plain HTML, CSS and JavaScript. The icons, font and demo product illustrations are included, so it works offline.
 
 ![StockWise overview showing inventory value, a searchable product list, a category chart and restock alerts](assets/dashboard.png)

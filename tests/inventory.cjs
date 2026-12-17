@@ -46,12 +46,14 @@ async function exercise(browser, width) {
   await page.waitForSelector('body[data-page=dashboard]');
   assert.equal(await page.innerText('#lowStockCount'), '2');
   await click('nav a[href="#categories"]');
+  await page.waitForSelector('body[data-page=categories]');
   assert.equal(await page.locator('.category-card').count(), 3);
   await click('.category-card:has-text("Office") .category-alert');
   await page.waitForSelector('body[data-page=inventory]');
   assert.equal(await page.locator('#productTable tr').count(), 1);
   assert.match(await page.innerText('#productTable'), /Notebook Set/);
   await click('nav a[href="#categories"]');
+  await page.waitForSelector('body[data-page=categories]');
   await page.selectOption('#measure', 'value');
   assert.match(await page.innerText('.category-card:first-child .comparison-row'), /Electronics/);
   await click('.category-card:first-child .comparison-row');
