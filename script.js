@@ -261,7 +261,9 @@ function categoryTotals() {
   const totals = new Map();
   for (const product of products) {
     const name = product.category;
-    const row = totals.get(name) || { name, count: 0, units: 0, value: 0 };
+    const row = totals.get(name) || { name, count: 0, units: 0, value: 0, alerts: 0, preview: [] };
+    if (row.preview.length < 4) row.preview.push(product);
+    if (product.quantity <= 5) row.alerts++;
     row.count++;
     row.units += product.quantity;
     row.value += valueOf(product);
@@ -320,19 +322,50 @@ function renderReport(entries) {
   report.replaceChildren();
   const measure = $('#measure').value;
   const sorted = entries.map((entry, i) => ({ ...entry, color: colors[i % colors.length] })).sort((a, b) => b[measure] - a[measure]);
-  const max = sorted[0]?.[measure] || 1;
+  const total = sorted.reduce((sum, item) => sum + item[measure], 0);
+  const labels = { units: 'Units in stock', value: 'Inventory value', count: 'Products' };
   if (!sorted.length) report.append(node('p', 'empty', 'Add a product to start a category.'));
   sorted.forEach(entry => {
+    const card = node('article', 'panel category-card');
     const btn = node('button', 'comparison-row');
-    const track = node('div', 'track');
-    const bar = node('div');
-    bar.style.width = (entry[measure] / max * 100) + '%';
+    const heading = node('span', 'category-name');
+    heading.append(node('strong', '', entry.name), icon('arrow'));
+    const preview = node('span', 'shelf');
+    for (const item of entry.preview) preview.append(thumbnail(item));
+    if (entry.count > entry.preview.length) {
+      preview.append(node('span', '', '+' + formatNumber(entry.count - entry.preview.length)));
+    }
+    const share = total ? entry[measure] / total * 100 : 0;
+    const amount = key => (key === 'value' ? formatCurrency : formatNumber)(entry[key]);
+    const metric = node('span', 'category-metric');
+    metric.append(node('b', '', amount(measure)), node('span', '', labels[measure]));
+    const track = node('span', 'track');
+    const bar = node('span', '');
+    bar.style.width = share + '%';
     bar.style.backgroundColor = entry.color;
     track.append(bar);
-    btn.append(node('strong', '', entry.name), track,
-      node('span', '', (measure === 'value' ? formatCurrency : formatNumber)(entry[measure])), icon('next'));
+    const details = node('span', 'category-details');
+    for (const key of Object.keys(labels)) {
+      if (key === measure) continue;
+      const field = node('span', '', labels[key]);
+      field.append(node('b', '', amount(key)));
+      details.append(field);
+    }
+    const percent = share > 0 && share < 0.1 ? '<0.1' : formatNumber(Number(share.toFixed(1)));
+    btn.append(heading, preview, metric, track, node('small', '', percent + '% of total'), details);
     btn.addEventListener('click', () => viewInventory(entry.name));
-    report.append(btn);
+    card.append(btn);
+    if (entry.alerts) {
+      const alerts = node('button', 'category-alert', entry.alerts === 1
+        ? '1 product needs restocking' : entry.alerts + ' products need restocking');
+      alerts.prepend(icon('alert'));
+      alerts.append(icon('next'));
+      alerts.addEventListener('click', () => viewInventory(entry.name, 'restock'));
+      card.append(alerts);
+    } else {
+      card.append(node('span', 'category-ok', 'All products in stock'));
+    }
+    report.append(card);
   });
 }
 

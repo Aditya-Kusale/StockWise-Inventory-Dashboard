@@ -4,6 +4,13 @@ Track products, stock levels and inventory value in Indian rupees. The dashboard
 
 ![StockWise overview showing inventory value, a searchable product list, a category chart and restock alerts](assets/dashboard.png)
 
+<details>
+<summary>Category breakdown with product previews and restock alerts</summary>
+
+![Category breakdown with product previews and restock alerts](assets/categories.png)
+
+</details>
+
 ## Run locally
 
 Open `index.html` in a modern browser. For a stable browser storage location, serve the same folder and port each time.
@@ -18,7 +25,7 @@ Visit [localhost:8000](http://localhost:8000).
 
 - **Overview** starts with seven editable sample products. The totals and chart cover the whole inventory, even when the table is filtered. Select a category in the chart legend to see its products.
 - **Inventory** shows unit price, quantity and total value per product. Press `/` to search by product, category or SKU. Use **Filters** to sort or narrow the list. On desktop, select a column heading to sort.
-- **Categories** compares unit counts, inventory value or product counts. Select a row to see its inventory.
+- **Categories** compares unit counts, inventory value or product counts. Each card shows its share of the selected total. Select the card to see its inventory or the restock notice to open only the products that need attention.
 - **Restock alerts** include products with zero to five units left. Select an alert to update its quantity. The bell opens the full list.
 - Select a product or its three-dot button to edit it. Choose **Delete** and confirm to remove it. Each product's value equals its unit price multiplied by its quantity.
 
