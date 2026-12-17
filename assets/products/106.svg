@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Adjustable LED desk lamp</title>
+  <defs>
+    <linearGradient id="black">
+      <stop stop-color="#1d2227"/><stop offset=".29" stop-color="#525b67"/><stop offset=".67" stop-color="#363e47"/><stop offset="1" stop-color="#101623"/>
+    </linearGradient>
+    <linearGradient id="shell" x2="1" y2=".1">
+      <stop stop-color="#b1651c"/><stop offset=".15" stop-color="#eda73e"/><stop offset=".34" stop-color="#ffd881"/>
+      <stop offset=".6" stop-color="#f5ab36"/><stop offset=".92" stop-color="#c17414"/><stop offset="1" stop-color="#995315"/>
+    </linearGradient>
+    <linearGradient id="top" x2=".3" y2="1">
+      <stop stop-color="#707d87"/><stop offset="1" stop-color="#2b323e"/>
+    </linearGradient>
+    <radialGradient id="bulb">
+      <stop stop-color="#fffeff"/><stop offset=".65" stop-color="#fff6c8"/><stop offset="1" stop-color="#e4a247"/>
+    </radialGradient>
+    <filter id="blur" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="2.8"/></filter>
+    <g id="joint">
+      <circle r="6.2" fill="url(#black)" stroke="#202734"/>
+      <circle r="3.2" fill="#d89536"/><circle r="1.5" fill="#45413e"/>
+    </g>
+  </defs>
+  <ellipse cx="43" cy="89" rx="30" ry="4.6" fill="#182639" opacity=".27" filter="url(#blur)"/>
+  <path d="M12 82H66V87C66 95 12 95 12 87Z" fill="url(#black)"/>
+  <ellipse cx="39" cy="82" rx="27" ry="6.4" fill="url(#top)"/>
+  <ellipse cx="55" cy="82" rx="4" ry="1.9" fill="#e9af4e"/>
+  <path d="M30 73H44V82Q44 86 30 82Z" fill="url(#black)"/>
+  <path d="M37 77 16 33 60 12" fill="none" stroke="#191e29" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M36 77 15 33 60 12" fill="none" stroke="#5d6470" stroke-width="2.5"/>
+  <path d="M41 75 25 38 61 18" fill="none" stroke="#363e47" stroke-width="3.4"/>
+  <path d="M22 39 33 55" stroke="#8e939a" stroke-width="3" stroke-dasharray="1 1"/>
+  <use href="#joint" x="17" y="34"/>
+  <use href="#joint" x="37" y="75"/>
+  <use href="#joint" x="61" y="13"/>
+  <g transform="translate(59 14) rotate(-32)">
+    <rect x="-6" y="-2" width="12" height="13" rx="3" fill="url(#shell)"/>
+    <path d="M-21 30Q-18 8-8 7H8Q18 8 21 30Z" fill="url(#shell)"/>
+    <ellipse cx="0" cy="30" rx="21" ry="5.6" fill="url(#bulb)" stroke="#a46421" stroke-width="1.6"/>
+    <path d="M-12 15Q-9 9-5 9" stroke="#ffdc90" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <ellipse cy="30" rx="12" ry="2.6" fill="#fffef1"/>
+  </g>
+</svg>

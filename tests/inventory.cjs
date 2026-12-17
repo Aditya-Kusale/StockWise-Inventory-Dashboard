@@ -1,0 +1,113 @@
+// Optional browser regression suite. Run with Node and Playwright from the project root.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+
+const origin = process.env.STOCKWISE_URL || 'http://localhost:8000/';
+const storageKey = 'stockwise-products-v1';
+
+async function exercise(browser, width) {
+  const page = await browser.newPage({ viewport: { width, height: 880 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(4000);
+  const click = selector => page.locator(selector).click();
+  const checkLayout = async () => {
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  };
+  const upload = text => page.setInputFiles('#csvFile', {
+    name: 'inventory.csv', mimeType: 'text/csv', buffer: Buffer.from(text)
+  });
+  await page.goto(origin);
+  await checkLayout();
+  assert.equal(await page.innerText('#inventoryValue'), '₹74,056');
+  assert.equal(await page.innerText('#totalUnits'), '94');
+  assert.equal(await page.innerText('#lowStockCount'), '3');
+  await page.keyboard.press('/');
+  await page.keyboard.type('sku-103');
+  assert.equal(await page.locator('#productTable tr').count(), 1);
+  assert.match(await page.innerText('#productTable'), /Desk Organizer/);
+  await page.fill('#searchInput', 'missing!');
+  await click('#emptyState button');
+  assert.equal(await page.locator('#productTable tr').count(), 7);
+  await click('#notifications');
+  await page.waitForSelector('body[data-page=inventory]');
+  assert.equal(await page.locator('#productTable tr').count(), 3);
+  await page.selectOption('#categoryFilter', 'Electronics');
+  assert.equal(await page.locator('#productTable tr').count(), 2);
+  await page.selectOption('#sortBy', 'quantity');
+  assert.match(await page.innerText('#productTable tr:first-child'), /LED Desk Lamp/);
+  await checkLayout();
+  await click('#productTable tr:first-child .product-cell');
+  await page.fill('#productQuantity', '8');
+  await click('#productForm [type=submit]');
+  assert.equal(await page.locator('#productTable tr').count(), 1);
+  await click('nav a[href="#dashboard"]');
+  await page.waitForSelector('body[data-page=dashboard]');
+  assert.equal(await page.innerText('#lowStockCount'), '2');
+  await click('nav a[href="#categories"]');
+  await page.selectOption('#measure', 'value');
+  assert.match(await page.innerText('.comparison-row:first-child'), /Electronics/);
+  await click('.comparison-row:first-child');
+  await page.waitForSelector('body[data-page=inventory]');
+  assert.equal(await page.locator('#productTable tr').count(), 3);
+
+  const sampleName = '=A1,"Office" <b>supplies</b>';
+  await click('#addProductTop');
+  await page.fill('#productName', sampleName);
+  await page.fill('#productCategory', '__proto__');
+  await page.fill('#productPrice', '9.99');
+  await page.fill('#productQuantity', '3.7');
+  await click('#productForm [type=submit]');
+  assert(await page.isVisible('#productDialog'));
+  await page.fill('#productQuantity', '3');
+  await click('#productForm [type=submit]');
+  await page.reload();
+  assert.equal(await page.innerText('#productCount'), '8');
+  assert((await page.innerText('#productTable')).includes(sampleName));
+  assert.equal(await page.locator('#productTable b').count(), 0);
+  await checkLayout();
+  const file = page.waitForEvent('download');
+  await click('#exportBtn');
+  const csv = await readFile(await (await file).path(), 'utf8');
+  assert(csv.includes(`"'=A1,""Office""`));
+  await click('#productTable tr:first-child .product-cell');
+  await click('#deleteProduct');
+  await page.keyboard.press('Escape');
+  assert(await page.isVisible('#productDialog'));
+  await click('#deleteProduct');
+  await click('#confirmDelete');
+  assert.equal(await page.innerText('#productCount'), '7');
+  await click('#importBtn');
+  await upload('name,price\ninvalid,3');
+  await page.waitForSelector('#importStatus.error');
+  assert(await page.isDisabled('#confirmImport'));
+  await upload(csv + '\r\n,Tea,Food,4.50,10,');
+  await page.waitForSelector('#confirmImport:enabled');
+  assert.match(await page.innerText('#importStatus'), /2 new products. 7 duplicate/);
+  await click('#confirmImport');
+  assert.equal(await page.innerText('#productCount'), '9');
+  assert((await page.innerText('#productTable')).includes(sampleName));
+  await click('#nextPage');
+  assert.equal(await page.locator('#productTable tr').count(), 1);
+  await click('#previousPage');
+  await page.evaluate(key => localStorage.setItem(key, '[]'), storageKey);
+  await page.reload();
+  assert.equal(await page.innerText('#productCount'), '0');
+  await page.evaluate(key => localStorage.setItem(key, 'damaged'), storageKey);
+  await page.reload();
+  assert(await page.isVisible('#storageWarning'));
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), 'damaged');
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log('Passed at ' + width + 'px');
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try {
+    for (const width of [1440, 768, 390, 320]) await exercise(browser, width);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

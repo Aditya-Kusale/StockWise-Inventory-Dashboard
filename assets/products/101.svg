@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Wireless keyboard</title>
+  <defs>
+    <linearGradient id="deck" x2="1" y2="1">
+      <stop stop-color="#99a3b1"/><stop offset=".45" stop-color="#646f7c"/><stop offset="1" stop-color="#3f4856"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#535c66"/><stop offset=".07" stop-color="#181e2a"/><stop offset=".8" stop-color="#333a46"/><stop offset="1" stop-color="#111627"/>
+    </linearGradient>
+    <linearGradient id="key" x2="0" y2="1">
+      <stop stop-color="#505c69"/><stop offset=".22" stop-color="#323945"/><stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <pattern id="keys" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect y=".9" width="6" height="6" rx="1.2" fill="#111723"/>
+      <rect width="6" height="5.5" rx="1.2" fill="url(#key)"/>
+      <path d="M2 2h1.7" stroke="#e6e9ed" stroke-width=".8"/>
+    </pattern>
+    <filter id="blur" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <g transform="translate(50 48) rotate(-24) skewX(-9) translate(-45 -20)">
+    <rect x="1" y="7" width="90" height="41" rx="5" fill="#283046" opacity=".36" filter="url(#blur)"/>
+    <rect y="1" width="90" height="44" rx="5" fill="url(#edge)"/>
+    <rect width="90" height="41" rx="4.5" fill="url(#deck)" stroke="#484e5a" stroke-width=".65"/>
+    <path d="M.7 5Q.7.6 5 .6H85" fill="none" stroke="#dfe6ee"/>
+    <g transform="translate(3.4 2.7)">
+      <path fill="url(#keys)" d="M0 0h83v7H0zM0 14h83v7H0zM0 28h83v7H0z"/>
+      <path transform="translate(3.5)" fill="url(#keys)" d="M0 7h76v7H0zM0 21h76v7H0z"/>
+      <rect width="6" height="5.8" rx="1.2" fill="#7397ff"/>
+      <g fill="url(#key)" stroke="#101725" stroke-width=".5">
+        <rect y="7" width="9.5" height="6" rx="1.2"/>
+        <rect y="21" width="9.5" height="6" rx="1.2"/>
+        <rect x="70" y="14" width="13" height="6" rx="1.2"/>
+        <rect x="73.5" y="7" width="9.5" height="6" rx="1.2"/>
+        <rect x="73.5" y="21" width="9.5" height="6" rx="1.2"/>
+        <rect x="21" y="28" width="34" height="6.2" rx="1.4" fill="#374250"/>
+      </g>
+      <path d="M24 29h28M73 17h5v-1.5" fill="none" stroke="#a5aec0"/>
+    </g>
+  </g>
+</svg>

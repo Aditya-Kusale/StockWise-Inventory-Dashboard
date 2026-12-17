@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Canvas tote bag</title>
+  <defs>
+    <linearGradient id="canvas" x2=".91" y2=".32">
+      <stop stop-color="#b19a77"/><stop offset=".09" stop-color="#e8d6b6"/><stop offset=".17" stop-color="#f4e8d0"/>
+      <stop offset=".39" stop-color="#dfcba9"/><stop offset=".73" stop-color="#ecdaba"/><stop offset=".93" stop-color="#cab48f"/><stop offset="1" stop-color="#ac906c"/>
+    </linearGradient>
+    <linearGradient id="gusset">
+      <stop stop-color="#92734e"/><stop offset=".3" stop-color="#cbb28b"/><stop offset=".53" stop-color="#927154"/><stop offset=".96" stop-color="#bda585"/>
+    </linearGradient>
+    <linearGradient id="strap" x2=".3" y2="1">
+      <stop stop-color="#b67541"/><stop offset=".4" stop-color="#95512c"/><stop offset=".87" stop-color="#75391c"/><stop offset="1" stop-color="#924b22"/>
+    </linearGradient>
+    <linearGradient id="hem" x2=".08" y2="1">
+      <stop stop-color="#423c2b" stop-opacity="0"/><stop offset="1" stop-color="#493d25" stop-opacity=".28"/>
+    </linearGradient>
+    <filter id="blur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.6"/></filter>
+  </defs>
+  <ellipse cx="51" cy="90" rx="35" ry="4.8" fill="#403325" opacity=".23" filter="url(#blur)"/>
+  <path d="M38 36Q38 4 53 4T70 34" fill="none" stroke="#6e391e" stroke-width="5"/>
+  <path d="M13 31Q37 20 85 29L75 37Z" fill="#896944"/>
+  <path d="M74 34 85 29 84 59Q87 77 83 84L74 91 69 66Z" fill="url(#gusset)" stroke="#a48760" stroke-width="1.2"/>
+  <path d="M80 32 78 79 84 82" stroke="#835e3e" fill="none"/>
+  <path d="M13 31 77 34Q73 47 76 66L74 91Q47 94 19 87L17 72Q18 57 13 31Z" fill="url(#canvas)" stroke="#baa07b" stroke-width="1.25"/>
+  <path d="M17 71 75 73 74 91Q47 94 19 87Z" fill="url(#hem)"/>
+  <path d="M14 32 76 35M18 81Q37 88 74 86" stroke="#fff6e3" stroke-width="1.3" fill="none"/>
+  <path d="M15 38 75 41M20 83Q36 90 74 88M22 39 25 84M69 41 68 88" stroke="#a3845f" stroke-width=".9" stroke-dasharray="2 1" fill="none"/>
+  <path d="M17 58 27 79 19 71M75 68 63 83 74 77M25 42 34 57 31 45M63 43 60 56 67 47" opacity=".25" fill="#9c7d57"/>
+  <path d="M29 46C28 16 34 8 43 8S61 16 61 48" fill="none" stroke="#784d30" stroke-width="6.2"/>
+  <path d="M29 46C28 16 34 8 43 8S61 16 61 48" fill="none" stroke="url(#strap)" stroke-width="5.2"/>
+  <path d="M30 29Q31 9 43 9" stroke="#d39557" stroke-width="1.3" fill="none"/>
+  <g fill="#e9bc75"><circle cx="29" cy="42" r="1.35"/><circle cx="61" cy="44" r="1.35"/></g>
+  <path d="M39 53 53 54 53 61 39 60Z" fill="url(#strap)"/>
+  <path d="M42 56 50 56.5" stroke="#daac71" stroke-width=".95"/>
+</svg>

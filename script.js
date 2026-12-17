@@ -15,333 +15,556 @@ const starterProducts = [
 ];
 
 const $ = (selector) => document.querySelector(selector);
-const tableBody = $('#productTable');
+const colors = ['#365ff5', '#14b9a1', '#ffa64b', '#9d74ea', '#ef6b8d', '#579eca'];
+const titles = { dashboard: 'Inventory overview', inventory: 'Product inventory', categories: 'Categories' };
+const pageSize = 8;
 const dialog = $('#productDialog');
 const form = $('#productForm');
-let products = loadProducts();
+const filters = $('#filters');
+const categoryFilter = $('#categoryFilter');
+const stockFilter = $('#stockFilter');
+const sortBy = $('#sortBy');
+const search = $('#searchInput');
+const formatNumber = new Intl.NumberFormat('en-IN').format;
+const formatCurrency = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2
+}).format;
+const valueOf = (product) => Math.round(product.price * 100) * product.quantity / 100;
+const sku = (id) => 'SKU-' + id;
+let page = 1;
+let editing = null;
+let pendingImport = [];
 let toastTimeout;
+let storageBlocked = false;
+let products = loadProducts();
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function icon(name, className) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', '#' + name);
+  svg.append(use);
+  svg.setAttribute('aria-hidden', 'true');
+  if (className) svg.setAttribute('class', className);
+  return svg;
+}
+
+function thumbnail(product) {
+  if (!starterProducts.some(item => item.id === product.id && item.name === product.name)) {
+    return icon('cube', 'thumb');
+  }
+  const image = node('img', 'thumb');
+  image.src = 'assets/products/' + product.id + '.svg';
+  image.alt = '';
+  return image;
+}
+
+function warnStorage(message) {
+  $('#storageWarning').textContent = message;
+  $('#storageWarning').hidden = false;
+  $('#storage').textContent = 'Session only';
+  $('#storage').title = message;
+  $('#storage').classList.add('warning');
+}
+
+function isProduct(item) {
+  return item && Number.isSafeInteger(item.id) && item.id > 0
+    && typeof item.name === 'string' && item.name.trim()
+    && typeof item.category === 'string' && item.category.trim()
+    && Number.isFinite(item.price) && item.price >= 0
+    && Number.isSafeInteger(item.quantity) && item.quantity >= 0;
+}
 
 function loadProducts() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : starterProducts.map((product) => ({ ...product }));
-  } catch (error) {
-    console.warn('Could not load saved inventory. Using demo products.', error);
-    return starterProducts.map((product) => ({ ...product }));
+    if (saved === null) return [...starterProducts];
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed) && parsed.every(isProduct)
+        && new Set(parsed.map(p => p.id)).size === parsed.length) return parsed;
+    throw new Error('Invalid inventory');
+  } catch {
+    // Do not overwrite an unreadable inventory with the example products.
+    storageBlocked = true;
+    warnStorage('Saved inventory unavailable. Changes only last for this tab. Export a CSV before leaving.');
+    return [];
   }
 }
 
-function saveProducts() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
-  } catch (error) {
-    showToast('Could not save in this browser. Export a CSV backup.');
+function saveProducts(message) {
+  if (!storageBlocked) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    } catch {
+      storageBlocked = true;
+      warnStorage('Browser storage is full or unavailable. Export a CSV before leaving.');
+    }
   }
-}
-
-function formatCurrency(amount) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR', maximumFractionDigits: 2
-  }).format(amount);
-}
-
-function getStockStatus(quantity) {
-  if (quantity === 0) return { label: 'Out of stock', className: 'out' };
-  if (quantity <= 5) return { label: 'Low stock', className: 'low' };
-  return { label: 'In stock', className: 'healthy' };
-}
-
-function getFilteredProducts() {
-  const search = $('#searchInput').value.trim().toLowerCase();
-  const category = $('#categoryFilter').value;
-  const stock = $('#stockFilter').value;
-
-  return products.filter((product) => {
-    const matchesSearch = product.name.toLowerCase().includes(search)
-      || product.category.toLowerCase().includes(search);
-    const matchesCategory = category === 'all' || product.category === category;
-    let matchesStock = true;
-    if (stock === 'low') matchesStock = product.quantity > 0 && product.quantity <= 5;
-    if (stock === 'healthy') matchesStock = product.quantity > 5;
-    if (stock === 'out') matchesStock = product.quantity === 0;
-    return matchesSearch && matchesCategory && matchesStock;
-  });
-}
-
-function renderStats() {
-  let totalUnits = 0;
-  let inventoryValue = 0;
-  let lowStockCount = 0;
-
-  // Loop through objects in the products array to calculate analytics.
-  for (const product of products) {
-    totalUnits += product.quantity;
-    inventoryValue += product.price * product.quantity;
-    if (product.quantity <= 5) lowStockCount += 1;
-  }
-
-  $('#totalProducts').textContent = products.length.toLocaleString('en-IN');
-  $('#totalUnits').textContent = totalUnits.toLocaleString('en-IN');
-  $('#inventoryValue').textContent = formatCurrency(inventoryValue);
-  $('#lowStockCount').textContent = lowStockCount.toLocaleString('en-IN');
-  $('#alertBadge').textContent = lowStockCount;
-}
-
-function renderCategories() {
-  const currentValue = $('#categoryFilter').value;
-  const categories = [...new Set(products.map((product) => product.category))]
-    .sort((a, b) => a.localeCompare(b));
-  $('#categoryFilter').innerHTML = '<option value="all">All categories</option>';
-
-  for (const category of categories) {
-    const option = document.createElement('option');
-    option.value = category;
-    option.textContent = category;
-    $('#categoryFilter').appendChild(option);
-  }
-
-  $('#categoryFilter').value = categories.includes(currentValue) ? currentValue : 'all';
-
-  const totals = {};
-  for (const product of products) {
-    totals[product.category] = (totals[product.category] || 0) + product.quantity;
-  }
-  const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(1, ...entries.map((entry) => entry[1]));
-  const chart = $('#categoryChart');
-  chart.replaceChildren();
-
-  if (entries.length === 0) {
-    chart.innerHTML = '<p class="muted">Add products to see category totals.</p>';
-    return;
-  }
-
-  for (const [category, quantity] of entries) {
-    const row = document.createElement('div');
-    row.className = 'bar-row';
-    const name = document.createElement('span');
-    name.textContent = category;
-    const track = document.createElement('div');
-    track.className = 'bar-track';
-    const fill = document.createElement('div');
-    fill.className = 'bar-fill';
-    fill.style.width = `${(quantity / max) * 100}%`;
-    track.appendChild(fill);
-    const count = document.createElement('span');
-    count.className = 'bar-count';
-    count.textContent = quantity;
-    row.append(name, track, count);
-    chart.appendChild(row);
-  }
-}
-
-function renderAlerts() {
-  const alerts = products.filter((product) => product.quantity <= 5)
-    .sort((a, b) => a.quantity - b.quantity);
-  const container = $('#stockAlerts');
-  container.replaceChildren();
-
-  if (alerts.length === 0) {
-    const message = document.createElement('p');
-    message.className = 'muted';
-    message.textContent = 'All products have healthy stock levels.';
-    container.appendChild(message);
-    return;
-  }
-
-  for (const product of alerts) {
-    const row = document.createElement('div');
-    row.className = 'alert-row';
-    const symbol = document.createElement('span');
-    symbol.className = 'alert-symbol';
-    symbol.textContent = product.quantity === 0 ? '×' : '!';
-    const text = document.createElement('div');
-    text.className = 'alert-text';
-    const name = document.createElement('strong');
-    name.textContent = product.name;
-    const category = document.createElement('small');
-    category.textContent = product.category;
-    text.append(name, category);
-    const qty = document.createElement('span');
-    qty.className = 'alert-qty';
-    qty.textContent = product.quantity === 0 ? 'Out of stock' : `${product.quantity} left`;
-    row.append(symbol, text, qty);
-    container.appendChild(row);
-  }
-}
-
-function renderTable() {
-  const filtered = getFilteredProducts();
-  tableBody.replaceChildren();
-  $('#emptyState').hidden = filtered.length !== 0;
-
-  for (const product of filtered) {
-    const row = document.createElement('tr');
-    const productCell = document.createElement('td');
-    const productInfo = document.createElement('div');
-    productInfo.className = 'product-cell';
-    const avatar = document.createElement('span');
-    avatar.className = 'product-avatar';
-    avatar.textContent = product.name.trim().slice(0, 1).toUpperCase() || '?';
-    const details = document.createElement('div');
-    const name = document.createElement('div');
-    name.className = 'product-name';
-    name.textContent = product.name;
-    const sku = document.createElement('div');
-    sku.className = 'product-sku';
-    sku.textContent = `SKU-${String(product.id).slice(-5)}`;
-    details.append(name, sku);
-    productInfo.append(avatar, details);
-    productCell.appendChild(productInfo);
-
-    const category = document.createElement('td');
-    const categoryPill = document.createElement('span');
-    categoryPill.className = 'category-pill';
-    categoryPill.textContent = product.category;
-    category.appendChild(categoryPill);
-
-    const price = document.createElement('td');
-    price.className = 'price';
-    price.textContent = formatCurrency(product.price);
-    const quantity = document.createElement('td');
-    quantity.textContent = product.quantity.toLocaleString('en-IN');
-
-    const statusCell = document.createElement('td');
-    const status = getStockStatus(product.quantity);
-    const statusPill = document.createElement('span');
-    statusPill.className = `stock-pill ${status.className}`;
-    statusPill.textContent = status.label;
-    statusCell.appendChild(statusPill);
-
-    const value = document.createElement('td');
-    value.className = 'value';
-    value.textContent = formatCurrency(product.price * product.quantity);
-
-    const actions = document.createElement('td');
-    const buttons = document.createElement('div');
-    buttons.className = 'action-buttons';
-    const edit = document.createElement('button');
-    edit.className = 'action-btn';
-    edit.textContent = 'Edit';
-    edit.setAttribute('aria-label', `Edit ${product.name}`);
-    edit.addEventListener('click', () => openEditDialog(product.id));
-    const remove = document.createElement('button');
-    remove.className = 'action-btn delete';
-    remove.textContent = 'Delete';
-    remove.setAttribute('aria-label', `Delete ${product.name}`);
-    remove.addEventListener('click', () => deleteProduct(product.id));
-    buttons.append(edit, remove);
-    actions.appendChild(buttons);
-
-    row.append(productCell, category, price, quantity, statusCell, value, actions);
-    tableBody.appendChild(row);
-  }
-  $('#resultCount').textContent = `${filtered.length} product${filtered.length === 1 ? '' : 's'}`;
-}
-
-function renderAll() {
-  renderStats();
-  renderCategories();
-  renderAlerts();
-  renderTable();
-}
-
-function openAddDialog() {
-  form.reset();
-  $('#productId').value = '';
-  $('#dialogTitle').textContent = 'Add product';
-  $('#formError').textContent = '';
-  dialog.showModal();
-  $('#productName').focus();
-}
-
-function openEditDialog(id) {
-  const product = products.find((item) => item.id === id);
-  if (!product) return;
-  $('#productId').value = product.id;
-  $('#productName').value = product.name;
-  $('#productCategory').value = product.category;
-  $('#productPrice').value = product.price;
-  $('#productQuantity').value = product.quantity;
-  $('#dialogTitle').textContent = 'Edit product';
-  $('#formError').textContent = '';
-  dialog.showModal();
-}
-
-function deleteProduct(id) {
-  const product = products.find((item) => item.id === id);
-  if (!product) return;
-  if (!window.confirm(`Delete "${product.name}" from inventory?`)) return;
-  products = products.filter((item) => item.id !== id);
-  saveProducts();
   renderAll();
-  showToast('Product deleted.');
+  showToast(message);
 }
 
 function showToast(message) {
   const toast = $('#toast');
   toast.textContent = message;
   toast.classList.add('show');
-  window.clearTimeout(toastTimeout);
-  toastTimeout = window.setTimeout(() => toast.classList.remove('show'), 2600);
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
-function exportCSV() {
-  const headings = ['ID', 'Product', 'Category', 'Unit Price INR', 'Quantity', 'Inventory Value INR'];
-  const rows = products.map((product) => [
-    product.id, product.name, product.category, product.price, product.quantity,
-    (product.price * product.quantity).toFixed(2)
-  ]);
-  const csvCell = (value) => `"${String(value).replaceAll('"', '""')}"`;
-  const csv = [headings, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'stockwise-inventory.csv';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-  showToast('CSV export started.');
+function statusFor(quantity) {
+  if (!quantity) return { name: 'Out of stock', key: 'out' };
+  return quantity <= 5 ? { name: 'Low stock', key: 'low' } : { name: 'In stock', key: 'healthy' };
 }
 
-form.addEventListener('submit', (event) => {
+function filteredProducts() {
+  const query = search.value.toLowerCase().trim();
+  const stock = stockFilter.value;
+  const category = categoryFilter.value;
+  const matches = products.filter(p => {
+    if (category && category !== p.category) return false;
+    if (stock === 'restock' ? p.quantity > 5 : stock && stock !== statusFor(p.quantity).key) return false;
+    return [p.name, p.category, sku(p.id)].some(text => text.toLowerCase().includes(query));
+  });
+  if (sortBy.value) {
+    const key = sortBy.value.replace(/^-/, '');
+    const direction = sortBy.value.startsWith('-') ? -1 : 1;
+    matches.sort((a, b) => {
+      if (key === 'value') return direction * (valueOf(a) - valueOf(b));
+      if (typeof a[key] === 'string') return direction * a[key].localeCompare(b[key]);
+      return direction * (a[key] - b[key]);
+    });
+  }
+  return matches;
+}
+
+function renderRow(product) {
+  const row = node('tr');
+  const name = node('button', 'product-cell');
+  const description = node('span', '', product.name);
+  description.append(node('small', '', sku(product.id)));
+  name.append(thumbnail(product), description);
+  name.addEventListener('click', () => openProduct(product));
+  const status = statusFor(product.quantity);
+  const edit = node('button', 'icon-btn');
+  edit.title = 'Edit or delete ' + product.name;
+  edit.setAttribute('aria-label', 'Edit ' + product.name);
+  edit.append(icon('dots'));
+  edit.addEventListener('click', () => openProduct(product));
+  const values = [
+    name, product.category, formatCurrency(product.price), formatNumber(product.quantity),
+    formatCurrency(valueOf(product)), node('span', 'stock-pill ' + status.key, status.name), edit
+  ];
+  values.forEach((value, index) => {
+    const cell = node('td', index === 4 ? 'value' : '');
+    cell.append(value);
+    row.append(cell);
+  });
+  return row;
+}
+
+function renderTable() {
+  const filtered = filteredProducts();
+  const count = filtered.length;
+  const pages = Math.ceil(count / pageSize);
+  page = Math.max(1, Math.min(page, pages));
+  const start = (page - 1) * pageSize;
+  const end = Math.min(start + pageSize, count);
+  $('#productTable').replaceChildren(...filtered.slice(start, end).map(renderRow));
+  $('#productCount').textContent = formatNumber(count);
+  $('#emptyState').hidden = !!count;
+  $('#emptyState h3').textContent = products.length ? 'No matching products' : 'Your inventory is empty';
+  $('#emptyState button').textContent = products.length ? 'Clear search and filters' : 'Add your first product';
+  $('#pages').hidden = pages <= 1;
+  $('#previousPage').disabled = page <= 1;
+  $('#nextPage').disabled = page >= pages;
+  $('#pageNumber').textContent = page + ' / ' + pages;
+  $('#resultCount').textContent = count
+    ? `Showing ${start + 1}–${end} of ${count} product${count === 1 ? '' : 's'}`
+    : '0 products';
+  $('#filterToggle').classList.toggle('applied', !!(categoryFilter.value || stockFilter.value || sortBy.value));
+  for (const button of document.querySelectorAll('[data-sort]')) {
+    const key = button.dataset.sort;
+    button.parentElement.removeAttribute('aria-sort');
+    if (sortBy.value === key) button.parentElement.setAttribute('aria-sort', 'ascending');
+    if (sortBy.value === '-' + key) button.parentElement.setAttribute('aria-sort', 'descending');
+  }
+}
+
+function renderAlerts() {
+  const alerts = products.filter(p => p.quantity <= 5).sort((a, b) => a.quantity - b.quantity);
+  $('#lowStockCount').textContent = formatNumber(alerts.length);
+  $('#alertBadge').textContent = alerts.length;
+  $('#notifications').classList.toggle('active', alerts.length > 0);
+  $('#notifications').setAttribute('aria-label', 'View restock alerts (' + alerts.length + ')');
+  const list = $('#stockAlerts');
+  list.replaceChildren();
+  if (!alerts.length) list.append(node('p', 'empty', 'No products need restocking.'));
+  for (const item of alerts.slice(0, 3)) {
+    const btn = node('button', 'alert');
+    const status = statusFor(item.quantity);
+    btn.append(thumbnail(item), node('span', '', item.name),
+      node('span', status.key, item.quantity ? item.quantity + ' left' : status.name));
+    btn.title = 'Update stock for ' + item.name;
+    btn.addEventListener('click', () => openProduct(item, true));
+    list.append(btn);
+  }
+}
+
+function categoryTotals() {
+  const totals = new Map();
+  for (const product of products) {
+    const name = product.category;
+    const row = totals.get(name) || { name, count: 0, units: 0, value: 0 };
+    row.count++;
+    row.units += product.quantity;
+    row.value += valueOf(product);
+    totals.set(name, row);
+  }
+  return [...totals.values()].sort((a, b) => b.units - a.units);
+}
+
+function renderChart(entries, total) {
+  const chart = $('#categoryChart');
+  const legend = $('#legend');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('aria-hidden', 'true');
+  const center = node('div');
+  center.append(node('strong', '', formatNumber(total)), 'Total units');
+  chart.classList.toggle('long', total >= 10000);
+  chart.replaceChildren(svg, center);
+  legend.replaceChildren();
+  // Group the long tail on the overview. The category report always shows every entry.
+  const groups = entries.slice(0, 5);
+  if (entries.length > 5) {
+    groups.push({ name: 'Other categories', units: entries.slice(5).reduce((n, row) => n + row.units, 0), grouped: true });
+  }
+  const hasGaps = groups.filter(row => row.units).length > 1;
+  let offset = 0;
+  function segment(color, size) {
+    const circle = document.createElementNS(svg.namespaceURI, 'circle');
+    const gap = hasGaps ? Math.min(0.8, size * 0.25) : 0;
+    const attrs = { cx: 50, cy: 50, r: 44, pathLength: 100, stroke: color, 'stroke-width': 11,
+      'stroke-dasharray': (size - gap) + ' 100', 'stroke-dashoffset': -offset - gap / 2 };
+    for (const [key, value] of Object.entries(attrs)) circle.setAttribute(key, value);
+    svg.append(circle);
+    offset += size;
+  }
+  if (!total) segment('#edf0f6', 100);
+  groups.forEach((entry, i) => {
+    const percentage = total ? entry.units * 100 / total : 0;
+    if (percentage) segment(colors[i], percentage);
+    const row = node('button', 'legend-row');
+    const dot = node('span', 'swatch');
+    dot.style.backgroundColor = colors[i];
+    row.append(dot, node('span', '', entry.name), node('strong', '', formatNumber(entry.units)),
+      node('span', '', Math.round(percentage) + '%'));
+    row.addEventListener('click', () => {
+      if (entry.grouped) location.hash = 'categories';
+      else viewInventory(entry.name);
+    });
+    legend.append(row);
+  });
+  if (!entries.length) legend.append(node('p', 'empty', 'Add a product to start a category.'));
+}
+
+function renderReport(entries) {
+  const report = $('#comparison');
+  report.replaceChildren();
+  const measure = $('#measure').value;
+  const sorted = entries.map((entry, i) => ({ ...entry, color: colors[i % colors.length] })).sort((a, b) => b[measure] - a[measure]);
+  const max = sorted[0]?.[measure] || 1;
+  if (!sorted.length) report.append(node('p', 'empty', 'Add a product to start a category.'));
+  sorted.forEach(entry => {
+    const btn = node('button', 'comparison-row');
+    const track = node('div', 'track');
+    const bar = node('div');
+    bar.style.width = (entry[measure] / max * 100) + '%';
+    bar.style.backgroundColor = entry.color;
+    track.append(bar);
+    btn.append(node('strong', '', entry.name), track,
+      node('span', '', (measure === 'value' ? formatCurrency : formatNumber)(entry[measure])), icon('next'));
+    btn.addEventListener('click', () => viewInventory(entry.name));
+    report.append(btn);
+  });
+}
+
+function renderAll() {
+  const entries = categoryTotals();
+  const total = products.reduce((n, p) => n + p.quantity, 0);
+  const value = products.reduce((n, p) => n + valueOf(p), 0);
+  $('#inventoryValue').textContent = formatCurrency(value);
+  $('#totalProducts').textContent = formatNumber(products.length);
+  $('#totalUnits').textContent = formatNumber(total);
+  for (const field of document.querySelectorAll('.stats strong')) {
+    field.closest('.panel').classList.toggle('long', field.textContent.length > 8);
+  }
+
+  const previous = categoryFilter.value;
+  const categories = entries.map(row => row.name).sort((a, b) => a.localeCompare(b));
+  categoryFilter.replaceChildren(new Option('All categories', ''));
+  const options = document.createDocumentFragment();
+  categories.forEach(name => options.append(new Option(name, name)));
+  $('#categoryList').replaceChildren(options.cloneNode(true));
+  categoryFilter.append(options);
+  if (categories.includes(previous)) categoryFilter.value = previous;
+  renderChart(entries, total);
+  if (!$('#categoryReport').hidden) renderReport(entries);
+  renderAlerts();
+  renderTable();
+}
+
+function setFiltersOpen(open) {
+  filters.hidden = !open;
+  $('#filterToggle').setAttribute('aria-expanded', String(open));
+}
+
+function clearFilters() {
+  search.value = categoryFilter.value = stockFilter.value = sortBy.value = '';
+  page = 1;
+  renderTable();
+}
+
+function viewInventory(category = '', stock = '') {
+  clearFilters();
+  categoryFilter.value = category;
+  stockFilter.value = stock;
+  setFiltersOpen(true);
+  location.hash = 'inventory';
+  renderTable();
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  const hash = location.hash.slice(1);
+  const current = Object.hasOwn(titles, hash) ? hash : 'dashboard';
+  document.body.dataset.page = current;
+  document.title = titles[current] + ' · StockWise';
+  $('h1').textContent = titles[current];
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  $('aside').hidden = $('#seeInventory').hidden = current !== 'dashboard';
+  $('.stats').hidden = current === 'inventory';
+  $('#categoryReport').hidden = current !== 'categories';
+  $('.catalogue').hidden = current === 'categories';
+  $('#importBtn').hidden = current !== 'inventory';
+  if (current === 'categories') renderReport(categoryTotals());
+  if (current === 'dashboard') {
+    clearFilters();
+    setFiltersOpen(false);
+  }
+  window.scrollTo(0, 0);
+}
+
+function openProduct(product = null, restock = false) {
+  editing = product;
+  form.reset();
+  $('#dialogTitle').textContent = product ? 'Edit product' : 'Add product';
+  $('#formError').textContent = '';
+  $('#deleteProduct').hidden = !product;
+  if (product) {
+    $('#productName').value = product.name;
+    $('#productCategory').value = product.category;
+    $('#productPrice').value = product.price;
+    $('#productQuantity').value = product.quantity;
+  }
+  dialog.showModal();
+  if (restock) {
+    $('#productQuantity').focus();
+    $('#productQuantity').select();
+  }
+}
+
+function nextId(taken) {
+  let id = Date.now();
+  while (taken.has(id)) id++;
+  return id;
+}
+
+form.addEventListener('submit', event => {
   event.preventDefault();
-  const idValue = $('#productId').value;
-  const name = $('#productName').value.trim();
-  const category = $('#productCategory').value.trim();
-  const price = Number($('#productPrice').value);
-  const quantity = Number($('#productQuantity').value);
-
-  if (!name || !category || !Number.isFinite(price) || price < 0
-      || !Number.isInteger(quantity) || quantity < 0) {
-    $('#formError').textContent = 'Enter a name, category, valid price, and whole-number quantity (0 or more).';
+  const product = {
+    id: editing?.id ?? nextId(new Set(products.map(p => p.id))),
+    name: $('#productName').value.trim(),
+    category: $('#productCategory').value.trim(),
+    price: $('#productPrice').valueAsNumber,
+    quantity: $('#productQuantity').valueAsNumber
+  };
+  if (!isProduct(product)) {
+    $('#formError').textContent = 'Enter a product name and category, a valid price and a whole quantity.';
     return;
   }
-
-  if (idValue) {
-    const id = Number(idValue);
-    products = products.map((product) => product.id === id
-      ? { ...product, name, category, price, quantity } : product);
-    showToast('Product updated.');
-  } else {
-    products.push({ id: Date.now(), name, category, price, quantity });
-    showToast('Product added.');
-  }
-
-  saveProducts();
   dialog.close();
-  renderAll();
+  if (editing) {
+    products = products.map(p => p.id === product.id ? product : p);
+  } else {
+    clearFilters();
+    products.unshift(product);
+  }
+  saveProducts(editing ? 'Product updated.' : 'Product added.');
 });
 
-$('#addProductTop').addEventListener('click', openAddDialog);
-$('#closeDialog').addEventListener('click', () => dialog.close());
-$('#cancelDialog').addEventListener('click', () => dialog.close());
-$('#searchInput').addEventListener('input', renderTable);
-$('#categoryFilter').addEventListener('change', renderTable);
-$('#stockFilter').addEventListener('change', renderTable);
-$('#exportBtn').addEventListener('click', exportCSV);
+$('#deleteProduct').addEventListener('click', () => {
+  $('#deleteText').textContent = 'Remove “' + editing.name + '” from inventory? This cannot be undone.';
+  $('#deleteDialog').showModal();
+});
+$('#confirmDelete').addEventListener('click', () => {
+  products = products.filter(p => p.id !== editing.id);
+  $('#deleteDialog').close();
+  dialog.close();
+  saveProducts('Product deleted.');
+});
 
-// Initial render populates the dashboard from saved or demo data.
+// CSV uses the original export header, with product value always recalculated on import.
+const headings = ['ID', 'Product', 'Category', 'Unit Price INR', 'Quantity', 'Inventory Value INR'];
+function exportCSV(template = false) {
+  const rows = template ? [] : products.map(p => [
+    p.id, p.name, p.category, p.price, p.quantity, valueOf(p).toFixed(2)
+  ]);
+  function csvCell(value) {
+    const text = String(value).replace(/^(?=[=+@'\-])/, "'");
+    return '"' + text.replaceAll('"', '""') + '"';
+  }
+  const csv = [headings, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = node('a');
+  link.href = url;
+  link.download = template ? 'stockwise-template.csv' : 'stockwise-inventory.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Read quoted commas, escaped quotes and CRLF without a network dependency.
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false, closed = false;
+  text = text.replace(/^\uFEFF/, '') + '\n';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') { field += c; i++; }
+      else { quoted = false; closed = true; }
+    } else if (c === ',' || c === '\r' || c === '\n') {
+      row.push(field.trim());
+      field = '';
+      closed = false;
+      if (c !== ',') {
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+        if (c === '\r' && text[i + 1] === '\n') i++;
+      }
+    } else if (closed || (c === '"' && field)) {
+      throw new Error('Unexpected characters around a quoted field.');
+    } else if (c === '"') quoted = true;
+    else field += c;
+  }
+  if (quoted) throw new Error('An opening quote has no closing quote.');
+  if (headings.some((title, i) => rows[0]?.[i] !== title) || rows[0].length !== headings.length) {
+    throw new Error('Use the columns in the StockWise CSV template.');
+  }
+  const taken = new Set(products.map(p => p.id));
+  const additions = [];
+  let next = nextId(taken);
+  for (const [index, cells] of rows.entries()) {
+    if (!index) continue;
+    const [rawId, name, category, price, quantity] = cells;
+    if (rawId && taken.has(Number(rawId))) continue;
+    while (taken.has(next)) next++;
+    const unescapeText = value => value?.replace(/^'(?=[=+@'\-])/, '');
+    const product = { id: rawId ? Number(rawId) : next++, name: unescapeText(name),
+      category: unescapeText(category), price: Number(price), quantity: Number(quantity) };
+    if (cells.length !== headings.length || !isProduct(product) || name.length > 70
+        || category.length > 40 || !/^\d{1,9}(\.\d{1,2})?$/.test(price) || !/^\d{1,9}$/.test(quantity)) {
+      throw new Error('Check the product fields in row ' + (index + 1) + '. No products imported.');
+    }
+    taken.add(product.id);
+    additions.push(product);
+  }
+  return { additions, skipped: rows.length - 1 - additions.length };
+}
+
+const csvFile = $('#csvFile');
+const importStatus = $('#importStatus');
+const confirmImport = $('#confirmImport');
+$('#importBtn').addEventListener('click', () => {
+  csvFile.value = '';
+  pendingImport = [];
+  confirmImport.disabled = true;
+  importStatus.textContent = '';
+  $('#importDialog').showModal();
+});
+csvFile.addEventListener('change', async () => {
+  const file = csvFile.files[0];
+  confirmImport.disabled = true;
+  pendingImport = [];
+  importStatus.textContent = '';
+  if (!file) return;
+  try {
+    if (file.size > 2_000_000) throw new Error('Choose a CSV file smaller than 2 MB.');
+    const result = parseCSV(await file.text());
+    if (file !== csvFile.files[0]) return;
+    pendingImport = result.additions;
+    confirmImport.disabled = !pendingImport.length;
+    importStatus.classList.remove('error');
+    importStatus.textContent = `${pendingImport.length} new products. ${result.skipped} duplicate IDs skipped.`;
+  } catch (error) {
+    if (file !== csvFile.files[0]) return;
+    importStatus.classList.add('error');
+    importStatus.textContent = error.message;
+  }
+});
+confirmImport.addEventListener('click', () => {
+  $('#importDialog').close();
+  products = [...pendingImport, ...products];
+  clearFilters();
+  saveProducts('Inventory imported.');
+});
+
+for (const btn of document.querySelectorAll('[data-close]')) {
+  btn.addEventListener('click', () => btn.closest('dialog').close());
+}
+for (const btn of document.querySelectorAll('[data-sort]')) {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.sort;
+    sortBy.value = sortBy.value === key ? '-' + key : key;
+    page = 1;
+    renderTable();
+  });
+}
+for (const btn of document.querySelectorAll('#lowStock, #notifications, #allAlerts')) {
+  btn.addEventListener('click', () => viewInventory('', 'restock'));
+}
+for (const input of [search, stockFilter, categoryFilter, sortBy]) {
+  input.addEventListener('input', () => {
+    page = 1;
+    renderTable();
+  });
+}
+$('#previousPage').addEventListener('click', () => { page--; renderTable(); });
+$('#nextPage').addEventListener('click', () => { page++; renderTable(); });
+$('#addProductTop').addEventListener('click', () => openProduct());
+$('#emptyState button').addEventListener('click', () => products.length ? clearFilters() : openProduct());
+$('#filterToggle').addEventListener('click', () => setFiltersOpen(filters.hidden));
+$('#reset').addEventListener('click', clearFilters);
+$('#measure').addEventListener('change', () => renderReport(categoryTotals()));
+$('#exportBtn').addEventListener('click', () => exportCSV());
+$('#template').addEventListener('click', () => exportCSV(true));
+document.addEventListener('keydown', event => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey
+      || event.target.matches('input,select,textarea') || $('dialog[open]') || $('.catalogue').hidden) return;
+  event.preventDefault();
+  search.focus();
+});
+window.addEventListener('hashchange', route);
 renderAll();
+route();

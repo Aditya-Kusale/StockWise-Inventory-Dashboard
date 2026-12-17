@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Wooden desk organizer</title>
+  <defs>
+    <linearGradient id="oak" x1=".3" x2=".6" y2="1">
+      <stop stop-color="#eab879"/><stop offset=".42" stop-color="#d79657"/><stop offset="1" stop-color="#b56c33"/>
+    </linearGradient>
+    <linearGradient id="end" x2=".95" y2=".55">
+      <stop stop-color="#ab6632"/><stop offset="1" stop-color="#814223"/>
+    </linearGradient>
+    <linearGradient id="inside" x2="0" y2="1">
+      <stop stop-color="#9e6032"/><stop offset="1" stop-color="#643018"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".3" y2="1">
+      <stop stop-color="#fffef6"/><stop offset="1" stop-color="#d3c3aa"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="2.8"/></filter>
+    <g id="pencil">
+      <path d="M0 0 3-10 6 0" fill="#dbab7a"/><path d="M1.7-6 3-10 4.3-6Z" fill="#232e38"/>
+      <rect width="6" height="48" fill="currentColor"/>
+      <path d="M3 0h3v48H3" fill="#182033" opacity=".28"/>
+      <path d="M1 0v48" stroke="#fff" opacity=".32"/>
+    </g>
+  </defs>
+  <path d="M9 83 30 71 94 80 67 94Z" opacity=".27" fill="#3e2d26" filter="url(#blur)"/>
+  <path d="M10 38 34 32 91 36 68 46Z" fill="#f7d3a0"/>
+  <path d="M17 37.6 35 34 84 37 68 43Z" fill="url(#inside)"/>
+  <use href="#pencil" transform="translate(15 18) rotate(-15)" color="#334665"/>
+  <use href="#pencil" transform="translate(26 15) rotate(-4)" color="#f5a11f"/>
+  <use href="#pencil" transform="translate(38 22) rotate(12)" color="#286a70"/>
+  <g transform="rotate(5 63 36)">
+    <rect x="47" y="18" width="35" height="32" rx="1.4" fill="#364861"/>
+    <rect x="44" y="23" width="36" height="30" rx="1.4" fill="#7c9bb3"/>
+    <rect x="46" y="29" width="31" height="22" fill="url(#paper)" stroke="#9b8e77" stroke-width=".7"/>
+    <path d="M50 33h17m-17 4h21m-21 4h21" stroke="#a2947f" stroke-width=".9"/>
+  </g>
+  <path d="M10 38 68 45V89L11 82Z" fill="url(#oak)"/>
+  <path d="M68 45 91 36 90 79 68 89Z" fill="url(#end)"/>
+  <path d="M10 38 68 45 91 36M39 40 46 38" fill="none" stroke="#f9cb95" stroke-width="2"/>
+  <path d="M39 41v27" stroke="#91552a" stroke-width="2"/>
+  <path d="M10 55 68 61 54 72 6 66Z" fill="#fac98a"/>
+  <path d="M12 57 61 62 53 69 12 65Z" fill="url(#inside)"/>
+  <path d="M16 60 45 63 38 68 9 65Z" fill="#fff6d1"/>
+  <path d="M7 66 55 71V92L8 85Z" fill="url(#oak)"/>
+  <path d="M55 71 68 61 68 89 55 92Z" fill="url(#end)"/>
+  <path d="M7 66 55 71 68 61" fill="none" stroke="#ffdaaa" stroke-width="1.8"/>
+  <path d="M26 75 37 76.5" stroke="#66381d" stroke-width="3" stroke-linecap="round"/>
+  <path d="M11 81 40 85M41 51 62 53M11 70 24 71.5M67 55 52 53" stroke="#ffdb99" opacity=".42"/>
+</svg>

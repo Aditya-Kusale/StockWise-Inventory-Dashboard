@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 150" fill="none">
+  <defs>
+    <linearGradient id="left" x2="0.6" y2="1">
+      <stop stop-color="#95d9ff"/><stop offset="1" stop-color="#599afa"/>
+    </linearGradient>
+    <linearGradient id="right" x2=".2" y2="1">
+      <stop stop-color="#588af9"/><stop offset="1" stop-color="#2450d8"/>
+    </linearGradient>
+    <linearGradient id="top" x2=".9" y2=".3">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#baecff"/>
+    </linearGradient>
+    <pattern id="grid" width="68" height="36" patternUnits="userSpaceOnUse">
+      <path d="M0 0 68 36M68 0 0 36" stroke="white" opacity=".16"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white"/></linearGradient>
+    <mask id="mask"><path fill="url(#fade)" d="M0 0h204v150H0Z"/></mask>
+    <g id="box" stroke="#b6d9ff" stroke-width=".7" stroke-linejoin="round">
+      <path fill="url(#left)" d="M-31 0 0 16.5v34L-31 34Z"/>
+      <path fill="url(#right)" d="M31 0 0 16.5v34L31 34Z"/>
+      <path fill="url(#top)" d="M-31 0 0-16.5 31 0 0 16.5Z"/>
+      <path stroke="none" fill="#769ffc" d="M-20-6 11 10.6 20 6-11-10.6Z"/>
+      <path stroke="none" fill="#2d52db" d="M11 10.6 20 6v12l-2.7.2-2 2-2.6.3L11 22Z"/>
+      <g transform="matrix(1 .53 0 1 -27 20)" stroke="none">
+        <rect fill="white" width="14" height="9" rx="1"/>
+        <path stroke="#4678da" d="M2 2v5m2-5v5m1.5-5v5M9 2v5m2-5v5m1-5v5M7 2v5"/>
+      </g>
+      <path stroke="#b6d9ff" d="m20 33 7-3.7m-7 1.4 7-3.7"/>
+    </g>
+  </defs>
+  <rect width="204" height="150" fill="url(#grid)" mask="url(#mask)"/>
+  <g transform="translate(116 35)">
+    <path fill="#11279d" opacity=".24" d="M-92 60 0 19 73 57l-75 41H-44Z"/>
+    <path fill="#183bd2" stroke="#8cb8ff" d="M-72 54 0 16l72 38v7L0 99l-72-38Z"/>
+    <path fill="#608ff8" stroke="#b2ddff" d="M-72 54 0 16l72 38L0 92Z"/>
+    <use href="#box" x="33" y="18"/>
+    <use href="#box" x="-33" y="18"/>
+    <use href="#box" y="36"/>
+    <path fill="#0525ca" opacity=".24" d="M-45 34 0 17l32 18L0 53Z"/>
+    <use href="#box" y="-2"/>
+    <path stroke="#dbeeff" stroke-dasharray="3 3" d="M46-13v19M-62 8v-19l27-14M78 36v-9L57 16M-81 59v.1M-67 74l47 25"/>
+    <path fill="#fff" d="M-47 34h6v1h-6zm2-2h1v6h-1zm113 40h7v1h-7zm3-3h1v7h-1zM-84-1h7v1h-7zm3-3h1v7h-1z"/>
+  </g>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Hardcover notebook set</title>
+  <defs>
+    <linearGradient id="pages" x2=".03" y2="1">
+      <stop stop-color="#b6a88d"/><stop offset=".26" stop-color="#f4e9d3"/><stop offset=".75" stop-color="#fffefa"/><stop offset="1" stop-color="#baae97"/>
+    </linearGradient>
+    <linearGradient id="cover" x2="1" y2=".4">
+      <stop stop-color="#101928" stop-opacity=".28"/><stop offset=".052" stop-color="#fff" stop-opacity=".17"/>
+      <stop offset=".089" stop-color="#101928" stop-opacity=".23"/><stop offset=".12" stop-color="#fff" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#111923" stop-opacity=".18"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.8"/></filter>
+    <g id="book">
+      <path d="M9 25 53 2 86 22Q90 24 86 27L46 52Q43 54 39 52L9 34Z" fill="currentColor"/>
+      <path d="M9 23 38 40Q42 42 45 40L88 15V26L45 52Q42 54 39 52L9 34Z" fill="currentColor"/>
+      <path d="M9 23 38 40Q42 42 45 40L88 15V26L45 52Q42 54 39 52L9 34Z" fill="#111928" opacity=".29"/>
+      <path d="M14 25 39 40Q42 42 45 40L86 16V25L45 50Q42 52 39 50L14 35Z" fill="url(#pages)"/>
+      <path d="M43 42 86 16V25L43 51Z" fill="#7c694b" opacity=".31"/>
+      <path d="M43 47 86 21M15 32 39 46" fill="none" stroke="#9b8973" opacity=".45" stroke-width=".75"/>
+      <path d="M9 24Q9 22 12 20L54-4Q56-5 58-4L87 13Q90 15 87 17L45 42Q42 44 39 42Z" fill="currentColor"/>
+      <path d="M9 24Q8 26 9 34L15 38V28Z" fill="currentColor"/>
+      <path d="M14 26 58 0" stroke="#111827" opacity=".36"/>
+      <path d="M14 27.5 58 1.5" stroke="#fff" opacity=".17"/>
+    </g>
+  </defs>
+  <path d="M7 72 48 44 93 69 49 96Z" filter="url(#blur)" opacity=".28" fill="#172339"/>
+  <use href="#book" transform="translate(1 39) rotate(3 50 25)" color="#33476d"/>
+  <use href="#book" transform="translate(1 26) rotate(-6 50 25)" color="#42897f"/>
+  <use href="#book" transform="translate(-2 13)" color="#da6937"/>
+  <path d="M7 37Q7 35 10 33L52 9Q54 8 56 9L85 26Q88 28 85 30L43 55Q40 57 37 55Z" fill="url(#cover)"/>
+  <path d="M31 51 76 22 80 24.5 35 54V64L31 61.5Z" fill="#652d25"/>
+  <path d="M32 51 77 23" stroke="#a7604a"/>
+  <path d="M34 25 43 20 54 26.5 45 32Z" fill="none" stroke="#ffce88" stroke-width="1.4"/>
+  <path d="M24 63 29 66 19 72 19 68 14 68Z" fill="#cb8048"/>
+</svg>

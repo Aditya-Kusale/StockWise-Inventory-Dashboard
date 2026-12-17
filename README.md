@@ -1,69 +1,50 @@
-# StockWise — Product Inventory & Analytics Dashboard
+# StockWise
 
-A responsive inventory dashboard built with **HTML, CSS, and Vanilla JavaScript**. It is designed as a learning project demonstrating core JavaScript concepts through a practical product-management interface.
+Track products, stock levels and inventory value in Indian rupees. The dashboard runs in a browser with plain HTML, CSS and JavaScript. The icons, font and demo product illustrations are included, so it works offline.
 
-## Features
-
-- Dashboard summary: total products, units in stock, inventory value, and low-stock count
-- Add, edit, and delete products
-- Search by product name or category
-- Filter by category and stock status
-- Low-stock alerts
-- Inventory totals grouped by category
-- Export inventory data to CSV
-- Saves changes in browser `localStorage`
-- Responsive layout for desktop and mobile
-- Sample data included so the app works immediately
+![StockWise overview showing inventory value, a searchable product list, a category chart and restock alerts](assets/dashboard.png)
 
 ## Run locally
 
-No package installation or build step is required.
+Open `index.html` in a modern browser. For a stable browser storage location, serve the same folder and port each time.
 
-1. Download or clone this repository.
-2. Open `index.html` in a modern browser.
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-For a local development server, you can use VS Code's Live Server extension or run `python -m http.server 8000` in this folder and open `http://localhost:8000`.
+Visit [localhost:8000](http://localhost:8000).
 
-## JavaScript concepts demonstrated
+## Explore the dashboard
 
-| Concept | Where it is used |
-|---|---|
-| Variables and constants | Application state and DOM references |
-| Arrays and objects | Product inventory data |
-| Functions | Rendering, validation, formatting, and CRUD operations |
-| Loops | Calculating totals and rendering rows/alerts |
-| Conditionals | Stock status, filters, and form validation |
-| Array methods | `filter`, `map`, `find`, `sort`, `reduce`-style aggregation via loops |
-| DOM manipulation | Updating the table, summary cards, chart, and alerts |
-| Events | Form submission, search, filters, edit/delete actions |
-| Browser storage | Persisting inventory with `localStorage` |
-| Data export | Generating and downloading a CSV file |
+- **Overview** starts with seven editable sample products. The totals and chart cover the whole inventory, even when the table is filtered. Select a category in the chart legend to see its products.
+- **Inventory** shows unit price, quantity and total value per product. Press `/` to search by product, category or SKU. Use **Filters** to sort or narrow the list. On desktop, select a column heading to sort.
+- **Categories** compares unit counts, inventory value or product counts. Select a row to see its inventory.
+- **Restock alerts** include products with zero to five units left. Select an alert to update its quantity. The bell opens the full list.
+- Select a product or its three-dot button to edit it. Choose **Delete** and confirm to remove it. Each product's value equals its unit price multiplied by its quantity.
 
-## Inventory value
+## Storage and CSV
 
-For each product:
+StockWise keeps the existing `stockwise-products-v1` localStorage format. Data belongs to one browser profile and origin. Clearing site data removes it. If storage fails, a warning appears and changes last only for the session. There is no account, server backup or multi-user synchronization.
 
-`Inventory value = Unit price × Quantity in stock`
+**Export CSV** downloads the entire inventory, including products hidden by filters. To add products, go to **Inventory → Import CSV**. Download the template or select a previous export, review the counts and confirm. The import skips existing IDs, so it cannot overwrite a product. Leave ID blank to allocate a new one.
 
-The overall inventory value is the sum of all product inventory values.
+- Use a UTF-8 CSV up to 2 MB with the six template headers in order. Keep the final value column, which StockWise recalculates.
+- Names and categories are limited to 70 and 40 characters. Enter a nonnegative price with up to two decimal places and a whole number of units. Use at most nine digits before the decimal point.
+- Fields containing commas need double quotes. Export protects spreadsheet formula prefixes with a leading apostrophe. Import reverses this escaping.
+- An invalid new row stops the import before any products are added.
 
-## Notes
+## Browser tests
 
-- All data is stored locally in the browser on the device where the app is used. It does not sync across devices.
-- This is a front-end learning project, not a secure multi-user inventory system.
-- The demo includes starter products. You can edit or delete them and add your own.
+The optional regression suite uses Node.js and Playwright. With the local server running, use a second terminal in the project folder.
 
-## Suggested future improvements
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/inventory.cjs
+```
 
-- Add chart libraries for richer visualizations
-- Add import from CSV
-- Add pagination for large inventories
-- Add a backend and authentication if a multi-user version is needed
+Set `STOCKWISE_URL` for a different server or `CHROMIUM_PATH` for an installed browser. Tests use isolated browser contexts at four widths and cover navigation, product changes, filtering, alerts, storage recovery and CSV round trips.
 
-## Author
+## Credits
 
-Aditya Kusale and https://github.com/Aditya-Kusale
-## Key Topics
-`inventory-management` · `dashboard` · `javascript` · `html` · `localstorage` · `csv-export` · `product-management`
-## License
-Distributed under the [MIT License](LICENSE).
+[Aditya Kusale](https://github.com/Aditya-Kusale) · [MIT license](LICENSE) · [DM Sans font license](assets/DM-Sans-LICENSE.txt)
