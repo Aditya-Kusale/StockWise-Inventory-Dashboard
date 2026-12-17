@@ -337,3 +337,6 @@ input[type=file] { padding: 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+#importPreview { padding: 14px; background: #f1f6ff; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+#importPreview div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px; margin-top:8px; }
+#importPreview strong { color: #1648a8; }

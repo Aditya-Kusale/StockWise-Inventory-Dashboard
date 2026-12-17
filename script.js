@@ -117,6 +117,7 @@ function syncInventory() {
   if ($('#importDialog').open && csvFile.files.length) {
     csvFile.value = '';
     pendingImport = [];
+    previewImport([]);
     confirmImport.disabled = true;
     importStatus.textContent = 'Inventory changed in another tab. Select the file again to check for duplicates.';
   }
@@ -552,23 +553,47 @@ function parseCSV(text) {
   }
   const taken = new Set(products.map(p => p.id));
   const additions = [];
-  let next = nextId(taken);
+  // Reserve explicit IDs before allocating blanks, regardless of row order.
+  const reserved = new Set(taken);
+  for (const [id] of rows.slice(1)) {
+    if (!id) continue;
+    if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1)
+      throw new Error('Use positive whole numbers for IDs or leave them blank.');
+    reserved.add(Number(id));
+  }
+  let next = nextId(reserved);
   for (const [index, cells] of rows.entries()) {
     if (!index) continue;
     const [rawId, name, category, price, quantity] = cells;
     if (rawId && taken.has(Number(rawId))) continue;
-    while (taken.has(next)) next++;
+    while (reserved.has(next)) next++;
     const unescapeText = value => value?.replace(/^'(?=[=+@'\-])/, '');
     const product = { id: rawId ? Number(rawId) : next++, name: unescapeText(name),
       category: unescapeText(category), price: Number(price), quantity: Number(quantity) };
-    if (cells.length !== headings.length || !isProduct(product) || name.length > 70
-        || category.length > 40 || !/^\d{1,9}(\.\d{1,2})?$/.test(price) || !/^\d{1,9}$/.test(quantity)) {
+    if (cells.length !== headings.length || !isProduct(product) || product.name.length > 70
+        || product.category.length > 40 || !/^\d{1,9}(\.\d{1,2})?$/.test(price) || !/^\d{1,9}$/.test(quantity)) {
       throw new Error('Check the product fields in row ' + (index + 1) + '. No products imported.');
     }
     taken.add(product.id);
     additions.push(product);
   }
   return { additions, skipped: rows.length - 1 - additions.length };
+}
+
+function previewImport(items) {
+  const preview = $('#importPreview');
+  preview.replaceChildren();
+  preview.hidden = !items.length;
+  if (!items.length) return;
+  const units = items.reduce((sum,p) => sum + p.quantity, 0);
+  const value = items.reduce((sum,p) => sum + valueOf(p), 0);
+  preview.append(node('strong', '', formatNumber(units) + ' units · ' + formatCurrency(value)));
+  for (const product of items.slice(0,3)) {
+    const row = node('div');
+    row.append(node('span', '', product.name), node('span', '', formatNumber(product.quantity) + ' × ' + formatCurrency(product.price)));
+    preview.append(row);
+  }
+  if (items.length > 3) preview.append(node('small', '', 'And ' + (items.length - 3) + ' more products'));
 }
 
 const csvFile = $('#csvFile');
@@ -578,6 +603,7 @@ $('#importBtn').addEventListener('click', () => {
   csvFile.value = '';
   pendingImport = [];
   confirmImport.disabled = true;
+  previewImport([]);
   importStatus.textContent = '';
   $('#importDialog').showModal();
 });
@@ -585,13 +611,21 @@ csvFile.addEventListener('change', async () => {
   const file = csvFile.files[0];
   confirmImport.disabled = true;
   pendingImport = [];
+  previewImport([]);
   importStatus.textContent = '';
   if (!file) return;
   try {
     if (file.size > 2_000_000) throw new Error('Choose a CSV file smaller than 2 MB.');
-    const result = parseCSV(await file.text());
+    let text;
+    try {
+      text = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer());
+    } catch {
+      throw new Error('Cannot read this file. Save a UTF-8 CSV and try again.');
+    }
+    const result = parseCSV(text);
     if (file !== csvFile.files[0]) return;
     pendingImport = result.additions;
+    previewImport(pendingImport);
     confirmImport.disabled = !pendingImport.length;
     importStatus.classList.remove('error');
     importStatus.textContent = `${pendingImport.length} new products. ${result.skipped} duplicate IDs skipped.`;

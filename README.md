@@ -37,7 +37,7 @@ Visit [localhost:8000](http://localhost:8000).
 
 StockWise keeps the existing `stockwise-products-v1` localStorage format. Data belongs to one browser profile and origin. Open tabs on the same origin pick up saved changes. If another tab changes the product you are editing, reopen it before saving. Re-select any pending CSV after a change so duplicate IDs can be checked again. Clearing site data removes the inventory. If storage fails, a warning appears and changes last only for the session. There is no account, server backup or multi-user synchronization.
 
-**Export CSV** downloads the entire inventory, including products hidden by filters. To add products, go to **Inventory → Import CSV**. Download the template or select a previous export, review the counts and confirm. The import skips existing IDs, so it cannot overwrite a product. Leave ID blank to allocate a new one.
+**Export CSV** downloads the entire inventory, including products hidden by filters. To add products, go to **Inventory → Import CSV**. Download the template or select a previous export, review the new unit count, value and first three products, then confirm. The import skips existing IDs, so it cannot overwrite a product. Use positive whole numbers for IDs or leave ID blank to allocate a new one. Explicit IDs are reserved first.
 
 - Use a UTF-8 CSV up to 2 MB with the six template headers in order. Keep the final value column, which StockWise recalculates.
 - Names and categories are limited to 70 and 40 characters. Enter a nonnegative price with up to two decimal places and a whole number of units. Use at most nine digits before the decimal point.
