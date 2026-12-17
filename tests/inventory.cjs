@@ -106,8 +106,56 @@ async function exercise(browser, width) {
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
+    await twoTabs(browser);
     for (const width of [1440, 768, 390, 320]) await exercise(browser, width);
   } finally {
     await browser.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+async function twoTabs(browser) {
+  const context = await browser.newContext();
+  try {
+    const first = await context.newPage();
+    const second = await context.newPage();
+    for (const page of [first, second]) {
+      page.setDefaultTimeout(5000);
+      await page.goto(origin);
+      await page.click('[aria-label="Edit USB-C Hub"]');
+    }
+    await first.fill('#productQuantity', '12');
+    await first.click('#productForm [type=submit]');
+    await second.fill('#productQuantity', '2');
+    await second.click('#productForm [type=submit]');
+    assert(await second.isVisible('#productDialog'), 'A stale edit must not overwrite a newer quantity');
+    assert.match(await second.innerText('#formError'), /another tab/);
+    await second.keyboard.press('Escape');
+    await second.click('[aria-label="Edit USB-C Hub"]');
+    assert.equal(await second.inputValue('#productQuantity'), '12');
+    await second.click('#deleteProduct');
+    await first.click('[aria-label="Edit USB-C Hub"]');
+    await first.fill('#productQuantity', '18');
+    await first.click('#productForm [type=submit]');
+    await second.click('#confirmDelete');
+    assert.match(await second.innerText('#formError'), /another tab/);
+    await second.keyboard.press('Escape');
+    await first.click('nav a[href="#inventory"]');
+    await first.click('#importBtn');
+    await first.setInputFiles('#csvFile', {
+      name: 'items.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('ID,Product,Category,Unit Price INR,Quantity,Inventory Value INR\n,Tea,Food,5,1,')
+    });
+    await first.waitForSelector('#confirmImport:enabled');
+    await second.click('[aria-label="Edit USB-C Hub"]');
+    await second.click('#deleteProduct');
+    await second.click('#confirmDelete');
+    await first.waitForSelector('#confirmImport:disabled');
+    assert.match(await first.innerText('#importStatus'), /another tab/);
+    await first.keyboard.press('Escape');
+    await first.waitForSelector('[aria-label="Edit USB-C Hub"]', { state: 'detached' });
+    assert.equal(await first.innerText('#totalProducts'), '6');
+    console.log('Passed two-tab edit and delete checks');
+  } finally {
+    await context.close();
+  }
+}

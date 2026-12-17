@@ -24,7 +24,7 @@ Visit [localhost:8000](http://localhost:8000).
 
 ## Storage and CSV
 
-StockWise keeps the existing `stockwise-products-v1` localStorage format. Data belongs to one browser profile and origin. Clearing site data removes it. If storage fails, a warning appears and changes last only for the session. There is no account, server backup or multi-user synchronization.
+StockWise keeps the existing `stockwise-products-v1` localStorage format. Data belongs to one browser profile and origin. Open tabs on the same origin pick up saved changes. If another tab changes the product you are editing, reopen it before saving. Re-select any pending CSV after a change so duplicate IDs can be checked again. Clearing site data removes the inventory. If storage fails, a warning appears and changes last only for the session. There is no account, server backup or multi-user synchronization.
 
 **Export CSV** downloads the entire inventory, including products hidden by filters. To add products, go to **Inventory → Import CSV**. Download the template or select a previous export, review the counts and confirm. The import skips existing IDs, so it cannot overwrite a product. Leave ID blank to allocate a new one.
 

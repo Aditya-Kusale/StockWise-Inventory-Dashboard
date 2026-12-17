@@ -36,6 +36,7 @@ let editing = null;
 let pendingImport = [];
 let toastTimeout;
 let storageBlocked = false;
+let storedSnapshot;
 let products = loadProducts();
 
 function node(tag, className, text) {
@@ -84,6 +85,7 @@ function isProduct(item) {
 function loadProducts() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
+    storedSnapshot = saved;
     if (saved === null) return [...starterProducts];
     const parsed = JSON.parse(saved);
     if (Array.isArray(parsed) && parsed.every(isProduct)
@@ -97,10 +99,48 @@ function loadProducts() {
   }
 }
 
+// Read the current value even when another tab's storage event is still queued.
+// Keep the draft open so users can copy their changes before reopening the row.
+function syncInventory() {
+  if (storageBlocked) return;
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === storedSnapshot) return;
+  } catch {
+    storageBlocked = true;
+    warnStorage('Storage unavailable. Export a CSV before leaving.');
+    return;
+  }
+  const latest = loadProducts();
+  if (storageBlocked) return;
+  products = latest;
+  renderAll();
+  if ($('#importDialog').open && csvFile.files.length) {
+    csvFile.value = '';
+    pendingImport = [];
+    confirmImport.disabled = true;
+    importStatus.textContent = 'Inventory changed in another tab. Select the file again to check for duplicates.';
+  }
+}
+
+function editingConflict() {
+  syncInventory();
+  if (!editing) return false;
+  const current = products.find(p => p.id === editing.id);
+  if (current && ['name', 'category', 'price', 'quantity'].every(key => current[key] === editing[key])) {
+    return false;
+  }
+  $('#formError').textContent = current
+    ? 'This product changed in another tab. Close and reopen it to see the latest values.'
+    : 'This product was removed in another tab. Close this form to return to inventory.';
+  return true;
+}
+
 function saveProducts(message) {
   if (!storageBlocked) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+      const snapshot = JSON.stringify(products);
+      localStorage.setItem(STORAGE_KEY, snapshot);
+      storedSnapshot = snapshot;
     } catch {
       storageBlocked = true;
       warnStorage('Browser storage is full or unavailable. Export a CSV before leaving.');
@@ -392,6 +432,7 @@ function nextId(taken) {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
+  if (editingConflict()) return;
   const product = {
     id: editing?.id ?? nextId(new Set(products.map(p => p.id))),
     name: $('#productName').value.trim(),
@@ -418,6 +459,10 @@ $('#deleteProduct').addEventListener('click', () => {
   $('#deleteDialog').showModal();
 });
 $('#confirmDelete').addEventListener('click', () => {
+  if (editingConflict()) {
+    $('#deleteDialog').close();
+    return;
+  }
   products = products.filter(p => p.id !== editing.id);
   $('#deleteDialog').close();
   dialog.close();
@@ -524,6 +569,8 @@ csvFile.addEventListener('change', async () => {
   }
 });
 confirmImport.addEventListener('click', () => {
+  syncInventory();
+  if (!pendingImport.length) return;
   $('#importDialog').close();
   products = [...pendingImport, ...products];
   clearFilters();
@@ -565,6 +612,10 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   search.focus();
 });
+window.addEventListener('storage', event => {
+  if (event.key === STORAGE_KEY || event.key === null) syncInventory();
+});
+window.addEventListener('pageshow', syncInventory);
 window.addEventListener('hashchange', route);
 renderAll();
 route();
