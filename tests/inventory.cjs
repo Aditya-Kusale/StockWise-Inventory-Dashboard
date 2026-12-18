@@ -41,6 +41,7 @@ async function exercise(browser, width) {
   await click('#productTable tr:first-child .product-cell');
   await page.fill('#productQuantity', '8');
   await click('#productForm [type=submit]');
+  assert(await page.locator('#productTable .product-cell:focus').count(), 'Keep keyboard focus in the filtered list after restocking');
   assert.equal(await page.locator('#productTable tr').count(), 1);
   await click('nav a[href="#dashboard"]');
   await page.waitForSelector('body[data-page=dashboard]');
@@ -86,6 +87,7 @@ async function exercise(browser, width) {
   await click('#deleteProduct');
   await click('#confirmDelete');
   assert.equal(await page.innerText('#productCount'), '7');
+  assert(await page.locator('#productTable .product-cell:focus').count(), 'Focus the next product after deletion');
   await click('#importBtn');
   await upload('name,price\ninvalid,3');
   await page.waitForSelector('#importStatus.error');
@@ -125,6 +127,7 @@ async function exercise(browser, width) {
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
+    await focusAfterRestock(browser);
     await twoTabs(browser);
     for (const width of [1440, 768, 390, 320]) await exercise(browser, width);
   } finally {
@@ -176,5 +179,31 @@ async function twoTabs(browser) {
     console.log('Passed two-tab edit and delete checks');
   } finally {
     await context.close();
+  }
+}
+
+async function focusAfterRestock(browser) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  try {
+    await page.goto(origin);
+    for (let i = 0; i < 3; i++) {
+      await page.locator('#stockAlerts .alert').first().press('Enter');
+      await page.fill('#productQuantity', '9');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector(i < 2 ? '#stockAlerts .alert:focus' : '#allAlerts:focus');
+    }
+    await page.fill('#searchInput', 'sku-103');
+    await page.locator('#productTable .icon-btn').press('Enter');
+    await page.fill('#productQuantity', '12');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#productTable .icon-btn:focus');
+    await page.keyboard.press('Enter');
+    await page.click('#deleteProduct');
+    await page.click('#confirmDelete');
+    await page.waitForSelector('#emptyState button:focus');
+    console.log('Passed alert, edit and empty-result keyboard checks');
+  } finally {
+    await page.close();
   }
 }

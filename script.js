@@ -33,6 +33,7 @@ const valueOf = (product) => Math.round(product.price * 100) * product.quantity 
 const sku = (id) => 'SKU-' + id;
 let page = 1;
 let editing = null;
+let editOrigin = null;
 let pendingImport = [];
 let toastTimeout;
 let storageBlocked = false;
@@ -188,6 +189,7 @@ function filteredProducts() {
 function renderRow(product) {
   const row = node('tr');
   const name = node('button', 'product-cell');
+  row.dataset.productId = product.id;
   const description = node('span', '', product.name);
   description.append(node('small', '', sku(product.id)));
   name.append(thumbnail(product), description);
@@ -249,6 +251,7 @@ function renderAlerts() {
   if (!alerts.length) list.append(node('p', 'empty', 'No products need restocking.'));
   for (const item of alerts.slice(0, 3)) {
     const btn = node('button', 'alert');
+    btn.dataset.productId = item.id;
     const status = statusFor(item.quantity);
     btn.append(thumbnail(item), node('span', '', item.name),
       node('span', status.key, item.quantity ? item.quantity + ' left' : status.name));
@@ -441,6 +444,12 @@ function route() {
 
 function openProduct(product = null, restock = false) {
   editing = product;
+  // Rebuilding the table removes the dialog's original focus target.
+  const selector = restock ? '#stockAlerts .alert' : '#productTable tr';
+  const index = [...document.querySelectorAll(selector)].findIndex(
+    row => row.dataset.productId === String(product?.id)
+  );
+  editOrigin = { selector, index, restock, action: document.activeElement.matches('#productTable .icon-btn') };
   form.reset();
   $('#dialogTitle').textContent = product ? 'Edit product' : 'Add product';
   $('#formError').textContent = '';
@@ -456,6 +465,20 @@ function openProduct(product = null, restock = false) {
     $('#productQuantity').focus();
     $('#productQuantity').select();
   }
+}
+
+function focusAfterEdit() {
+  if (!editing) return;
+  const { selector, index, restock, action } = editOrigin;
+  const rows = [...document.querySelectorAll(selector)];
+  const row = rows.find(item => item.dataset.productId === String(editing.id))
+    ?? rows[Math.min(index, rows.length - 1)];
+  if (restock) {
+    (row ?? $('#allAlerts')).focus();
+    return;
+  }
+  const control = row?.querySelector(action ? '.icon-btn' : '.product-cell');
+  (control ?? $('#emptyState button')).focus();
 }
 
 function nextId(taken) {
@@ -486,6 +509,7 @@ form.addEventListener('submit', event => {
     products.unshift(product);
   }
   saveProducts(editing ? 'Product updated.' : 'Product added.');
+  focusAfterEdit();
 });
 
 $('#deleteProduct').addEventListener('click', () => {
@@ -501,6 +525,7 @@ $('#confirmDelete').addEventListener('click', () => {
   $('#deleteDialog').close();
   dialog.close();
   saveProducts('Product deleted.');
+  focusAfterEdit();
 });
 
 // CSV uses the original export header, with product value always recalculated on import.
