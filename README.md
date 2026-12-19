@@ -40,7 +40,7 @@ StockWise keeps the existing `stockwise-products-v1` localStorage format. Data b
 **Export CSV** downloads the entire inventory, including products hidden by filters. To add products, go to **Inventory → Import CSV**. Download the template or select a previous export, review the new unit count, value and first three products, then confirm. The import skips existing IDs, so it cannot overwrite a product. Use positive whole numbers for IDs or leave ID blank to allocate a new one. Explicit IDs are reserved first.
 
 - Use a UTF-8 CSV up to 2 MB with the six template headers in order. Keep the final value column, which StockWise recalculates.
-- Names and categories are limited to 70 and 40 characters. Enter a nonnegative price with up to two decimal places and a whole number of units. Use at most nine digits before the decimal point.
+- Names and categories are limited to 70 and 40 characters. Enter a nonnegative price with up to two decimal places and a whole number of units. The maximum unit price is ₹999,999,999.99 and the maximum quantity is 999,999,999. StockWise calculates inventory totals in whole paise so the preview, dashboard and exported values agree even at these limits.
 - Fields containing commas need double quotes. Export protects spreadsheet formula prefixes with a leading apostrophe. Import reverses this escaping.
 - An invalid new row stops the import before any products are added.
 

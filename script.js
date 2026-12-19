@@ -29,7 +29,18 @@ const formatNumber = new Intl.NumberFormat('en-IN').format;
 const formatCurrency = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2
 }).format;
-const valueOf = (product) => Math.round(product.price * 100) * product.quantity / 100;
+// A valid price and quantity can multiply to more than Number.MAX_SAFE_INTEGER
+// paise. Keep the stored unit price in rupees and use exact integers for totals.
+const valuePaise = product => BigInt(Math.round(product.price * 100)) * BigInt(product.quantity);
+const totalPaise = items => items.reduce((sum, product) => sum + valuePaise(product), 0n);
+
+function formatPaise(paise, csv = false) {
+  const rupees = paise / 100n;
+  const fraction = String(paise % 100n).padStart(2, '0');
+  if (csv) return rupees + '.' + fraction;
+  const digits = fraction.replace(/0+$/, '');
+  return formatCurrency(rupees) + (digits ? '.' + digits : '');
+}
 const sku = (id) => 'SKU-' + id;
 let page = 1;
 let editing = null;
@@ -79,7 +90,7 @@ function isProduct(item) {
   return item && Number.isSafeInteger(item.id) && item.id > 0
     && typeof item.name === 'string' && item.name.trim()
     && typeof item.category === 'string' && item.category.trim()
-    && Number.isFinite(item.price) && item.price >= 0
+    && Number.isFinite(item.price) && item.price >= 0 && Number.isFinite(item.price * 100)
     && Number.isSafeInteger(item.quantity) && item.quantity >= 0;
 }
 
@@ -178,7 +189,7 @@ function filteredProducts() {
     const key = sortBy.value.replace(/^-/, '');
     const direction = sortBy.value.startsWith('-') ? -1 : 1;
     matches.sort((a, b) => {
-      if (key === 'value') return direction * (valueOf(a) - valueOf(b));
+      if (key === 'value') return direction * Number(valuePaise(a) - valuePaise(b));
       if (typeof a[key] === 'string') return direction * a[key].localeCompare(b[key]);
       return direction * (a[key] - b[key]);
     });
@@ -202,7 +213,7 @@ function renderRow(product) {
   edit.addEventListener('click', () => openProduct(product));
   const values = [
     name, product.category, formatCurrency(product.price), formatNumber(product.quantity),
-    formatCurrency(valueOf(product)), node('span', 'stock-pill ' + status.key, status.name), edit
+    formatPaise(valuePaise(product)), node('span', 'stock-pill ' + status.key, status.name), edit
   ];
   values.forEach((value, index) => {
     const cell = node('td', index === 4 ? 'value' : '');
@@ -265,12 +276,12 @@ function categoryTotals() {
   const totals = new Map();
   for (const product of products) {
     const name = product.category;
-    const row = totals.get(name) || { name, count: 0, units: 0, value: 0, alerts: 0, preview: [] };
+    const row = totals.get(name) || { name, count: 0, units: 0, value: 0n, alerts: 0, preview: [] };
     if (row.preview.length < 4) row.preview.push(product);
     if (product.quantity <= 5) row.alerts++;
     row.count++;
     row.units += product.quantity;
-    row.value += valueOf(product);
+    row.value += valuePaise(product);
     totals.set(name, row);
   }
   return [...totals.values()].sort((a, b) => b.units - a.units);
@@ -325,8 +336,8 @@ function renderReport(entries) {
   const report = $('#comparison');
   report.replaceChildren();
   const measure = $('#measure').value;
-  const sorted = entries.map((entry, i) => ({ ...entry, color: colors[i % colors.length] })).sort((a, b) => b[measure] - a[measure]);
-  const total = sorted.reduce((sum, item) => sum + item[measure], 0);
+  const sorted = entries.map((entry, i) => ({ ...entry, color: colors[i % colors.length] })).sort((a, b) => Number(b[measure] - a[measure]));
+  const total = sorted.reduce((sum, item) => sum + item[measure], measure === 'value' ? 0n : 0);
   const labels = { units: 'Units in stock', value: 'Inventory value', count: 'Products' };
   if (!sorted.length) report.append(node('p', 'empty', 'Add a product to start a category.'));
   sorted.forEach(entry => {
@@ -339,8 +350,8 @@ function renderReport(entries) {
     if (entry.count > entry.preview.length) {
       preview.append(node('span', '', '+' + formatNumber(entry.count - entry.preview.length)));
     }
-    const share = total ? entry[measure] / total * 100 : 0;
-    const amount = key => (key === 'value' ? formatCurrency : formatNumber)(entry[key]);
+    const share = total ? Number(entry[measure]) / Number(total) * 100 : 0;
+    const amount = key => (key === 'value' ? formatPaise : formatNumber)(entry[key]);
     const metric = node('span', 'category-metric');
     metric.append(node('b', '', amount(measure)), node('span', '', labels[measure]));
     const track = node('span', 'track');
@@ -376,8 +387,7 @@ function renderReport(entries) {
 function renderAll() {
   const entries = categoryTotals();
   const total = products.reduce((n, p) => n + p.quantity, 0);
-  const value = products.reduce((n, p) => n + valueOf(p), 0);
-  $('#inventoryValue').textContent = formatCurrency(value);
+  $('#inventoryValue').textContent = formatPaise(totalPaise(products));
   $('#totalProducts').textContent = formatNumber(products.length);
   $('#totalUnits').textContent = formatNumber(total);
   for (const field of document.querySelectorAll('.stats strong')) {
@@ -532,7 +542,7 @@ $('#confirmDelete').addEventListener('click', () => {
 const headings = ['ID', 'Product', 'Category', 'Unit Price INR', 'Quantity', 'Inventory Value INR'];
 function exportCSV(template = false) {
   const rows = template ? [] : products.map(p => [
-    p.id, p.name, p.category, p.price, p.quantity, valueOf(p).toFixed(2)
+    p.id, p.name, p.category, p.price, p.quantity, formatPaise(valuePaise(p), true)
   ]);
   function csvCell(value) {
     const text = String(value).replace(/^(?=[=+@'\-])/, "'");
@@ -611,8 +621,7 @@ function previewImport(items) {
   preview.hidden = !items.length;
   if (!items.length) return;
   const units = items.reduce((sum,p) => sum + p.quantity, 0);
-  const value = items.reduce((sum,p) => sum + valueOf(p), 0);
-  preview.append(node('strong', '', formatNumber(units) + ' units · ' + formatCurrency(value)));
+  preview.append(node('strong', '', formatNumber(units) + ' units · ' + formatPaise(totalPaise(items))));
   for (const product of items.slice(0,3)) {
     const row = node('div');
     row.append(node('span', '', product.name), node('span', '', formatNumber(product.quantity) + ' × ' + formatCurrency(product.price)));
