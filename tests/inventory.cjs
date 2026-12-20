@@ -109,9 +109,14 @@ async function exercise(browser, width) {
   await click('#confirmImport');
   assert.equal(await page.innerText('#productCount'), '9');
   assert((await page.innerText('#productTable')).includes(sampleName));
-  await click('#nextPage');
-  assert.equal(await page.locator('#productTable tr').count(), 1);
-  await click('#previousPage');
+  for (const [button, count] of [['#nextPage', 1], ['#previousPage', 8]]) {
+    await page.locator(button).press('Enter');
+    assert.equal(await page.locator('#productTable tr').count(), count);
+    const first = page.locator('#productTable tr:first-child .product-cell');
+    assert(await first.evaluate(el => el === document.activeElement), 'Focus the first product on the new page');
+    const box = await first.boundingBox();
+    assert(box.y >= 0 && box.y + box.height <= 880, 'Show the focused product in the viewport');
+  }
   await page.evaluate(key => localStorage.setItem(key, '[]'), storageKey);
   await page.reload();
   assert.equal(await page.innerText('#productCount'), '0');

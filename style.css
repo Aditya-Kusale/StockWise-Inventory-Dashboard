@@ -151,7 +151,7 @@ td:nth-child(2) { color: #53627b; max-width: 13em; }
 td:nth-child(4), th:nth-child(4) { text-align: center; }
 td:nth-child(4), td:nth-child(3), td.value { font-weight: 550; }
 [data-page=dashboard] .value { display: none; }
-.product-cell { width: 100%; gap: 12px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.product-cell { scroll-margin-block: 12px; width: 100%; gap: 12px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 .product-cell:hover { color: var(--blue); }
 .product-cell small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; font-weight: 450; }
 .thumb { flex: none; width: 43px; height: 43px; padding: 3px; border-radius: 10px; background: #f4f6fa; object-fit: contain; color: var(--muted); }

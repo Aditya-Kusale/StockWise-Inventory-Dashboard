@@ -698,8 +698,16 @@ for (const input of [search, stockFilter, categoryFilter, sortBy]) {
     renderTable();
   });
 }
-$('#previousPage').addEventListener('click', () => { page--; renderTable(); });
-$('#nextPage').addEventListener('click', () => { page++; renderTable(); });
+function changePage(step) {
+  page += step;
+  renderTable();
+  // The activated control may now be disabled, and the new rows above the viewport.
+  const first = $('#productTable .product-cell');
+  first.focus({ preventScroll: true });
+  first.scrollIntoView({ block: 'nearest' });
+}
+$('#previousPage').addEventListener('click', () => changePage(-1));
+$('#nextPage').addEventListener('click', () => changePage(1));
 $('#addProductTop').addEventListener('click', () => openProduct());
 $('#emptyState button').addEventListener('click', () => products.length ? clearFilters() : openProduct());
 $('#filterToggle').addEventListener('click', () => setFiltersOpen(filters.hidden));
