@@ -6,6 +6,13 @@ const { readFile } = require('node:fs/promises');
 const origin = process.env.STOCKWISE_URL || 'http://localhost:8000/';
 const storageKey = 'stockwise-products-v1';
 
+async function openInventory(page) {
+  // Allow cold navigations and reloads more time than in-page interactions.
+  page.setDefaultNavigationTimeout(15000);
+  const response = await page.goto(origin);
+  assert(response.ok(), 'Inventory page returned HTTP ' + response.status());
+}
+
 async function exercise(browser, width) {
   const page = await browser.newPage({ viewport: { width, height: 880 } });
   const errors = [];
@@ -18,7 +25,7 @@ async function exercise(browser, width) {
   const upload = text => page.setInputFiles('#csvFile', {
     name: 'inventory.csv', mimeType: 'text/csv', buffer: Buffer.from(text)
   });
-  await page.goto(origin);
+  await openInventory(page);
   await checkLayout();
   assert.equal(await page.innerText('#inventoryValue'), '₹74,056');
   assert.equal(await page.innerText('#totalUnits'), '94');
@@ -177,7 +184,7 @@ async function twoTabs(browser) {
     const second = await context.newPage();
     for (const page of [first, second]) {
       page.setDefaultTimeout(5000);
-      await page.goto(origin);
+      await openInventory(page);
       await page.click('[aria-label="Edit USB-C Hub"]');
     }
     await first.fill('#productQuantity', '12');
@@ -221,7 +228,7 @@ async function focusAfterRestock(browser) {
   const page = await browser.newPage();
   page.setDefaultTimeout(4000);
   try {
-    await page.goto(origin);
+    await openInventory(page);
     for (let i = 0; i < 3; i++) {
       await page.locator('#stockAlerts .alert').first().press('Enter');
       await page.fill('#productQuantity', '9');
