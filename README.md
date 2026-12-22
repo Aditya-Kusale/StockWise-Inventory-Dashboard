@@ -41,7 +41,7 @@ StockWise keeps the existing `stockwise-products-v1` localStorage format. Data b
 
 - Use a UTF-8 CSV up to 2 MB with the six template headers in order. Keep the final value column, which StockWise recalculates.
 - Names and categories are limited to 70 and 40 characters. Enter a nonnegative price with up to two decimal places and a whole number of units. The maximum unit price is ₹999,999,999.99 and the maximum quantity is 999,999,999. StockWise calculates inventory totals in whole paise so the preview, dashboard and exported values agree even at these limits.
-- Fields containing commas need double quotes. Export protects spreadsheet formula prefixes with a leading apostrophe. Import reverses this escaping.
+- Enclose fields containing commas or line breaks in double quotes. Search and the product editor treat line breaks as spaces. Editing a price or quantity preserves the original line breaks in exported names and categories. Export protects spreadsheet formula prefixes with a leading apostrophe. Import reverses this escaping.
 - An invalid new row stops the import before any products are added.
 
 ## Browser tests

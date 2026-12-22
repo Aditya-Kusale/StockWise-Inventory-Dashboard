@@ -176,6 +176,16 @@ function statusFor(quantity) {
   return quantity <= 5 ? { name: 'Low stock', key: 'low' } : { name: 'In stock', key: 'healthy' };
 }
 
+// Text inputs strip line breaks. Keep the original CSV field unless the user edits it.
+function singleLine(value) {
+  return value.replace(/[ \t]*[\r\n]+[ \t]*/g, ' ');
+}
+
+function editedLabel(input, original) {
+  const value = input.value.trim();
+  return original && value === singleLine(original) ? original : value;
+}
+
 function filteredProducts() {
   const query = search.value.toLowerCase().trim();
   const stock = stockFilter.value;
@@ -183,7 +193,7 @@ function filteredProducts() {
   const matches = products.filter(p => {
     if (category && category !== p.category) return false;
     if (stock === 'restock' ? p.quantity > 5 : stock && stock !== statusFor(p.quantity).key) return false;
-    return [p.name, p.category, sku(p.id)].some(text => text.toLowerCase().includes(query));
+    return [p.name, p.category, sku(p.id)].some(text => singleLine(text).toLowerCase().includes(query));
   });
   if (sortBy.value) {
     const key = sortBy.value.replace(/^-/, '');
@@ -465,8 +475,8 @@ function openProduct(product = null, restock = false) {
   $('#formError').textContent = '';
   $('#deleteProduct').hidden = !product;
   if (product) {
-    $('#productName').value = product.name;
-    $('#productCategory').value = product.category;
+    $('#productName').value = singleLine(product.name);
+    $('#productCategory').value = singleLine(product.category);
     $('#productPrice').value = product.price;
     $('#productQuantity').value = product.quantity;
   }
@@ -502,8 +512,8 @@ form.addEventListener('submit', event => {
   if (editingConflict()) return;
   const product = {
     id: editing?.id ?? nextId(new Set(products.map(p => p.id))),
-    name: $('#productName').value.trim(),
-    category: $('#productCategory').value.trim(),
+    name: editedLabel($('#productName'), editing?.name),
+    category: editedLabel($('#productCategory'), editing?.category),
     price: $('#productPrice').valueAsNumber,
     quantity: $('#productQuantity').valueAsNumber
   };

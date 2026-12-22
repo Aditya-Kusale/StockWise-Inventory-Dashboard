@@ -107,7 +107,7 @@ async function exercise(browser, width) {
   await upload(header + '\n1e3,Invalid,Test,1,2,');
   await page.waitForSelector('#importStatus.error');
   assert(await page.isHidden('#importPreview'));
-  await upload(csv + '\r\n,Tea,Food,4.50,10,');
+  await upload(csv + '\r\n,"Green\r\nTea","Food\nDrinks",4.50,10,');
   await page.waitForSelector('#confirmImport:enabled');
   assert.match(await page.innerText('#importStatus'), /2 new products. 7 duplicate/);
   assert.match(await page.innerText('#importPreview'), /13 units.*74.97/);
@@ -116,6 +116,21 @@ async function exercise(browser, width) {
   await click('#confirmImport');
   assert.equal(await page.innerText('#productCount'), '9');
   assert((await page.innerText('#productTable')).includes(sampleName));
+  await page.fill('#searchInput', 'green tea');
+  assert.equal(await page.locator('#productTable tr').count(), 1);
+  await click('#productTable .product-cell');
+  assert.equal(await page.inputValue('#productName'), 'Green Tea');
+  assert.equal(await page.inputValue('#productCategory'), 'Food Drinks');
+  await page.fill('#productQuantity', '12');
+  await click('#productForm [type=submit]');
+  await page.fill('#searchInput', 'food drinks');
+  assert.equal(await page.locator('#productTable tr').count(), 1);
+  const updated = page.waitForEvent('download');
+  await click('#exportBtn');
+  const exported = await readFile(await (await updated).path(), 'utf8');
+  assert(exported.includes('"Green\r\nTea","Food\nDrinks","4.5","12"'),
+    'Quantity edits must preserve line breaks in imported labels');
+  await page.fill('#searchInput', '');
   for (const [button, count] of [['#nextPage', 1], ['#previousPage', 8]]) {
     await page.locator(button).press('Enter');
     assert.equal(await page.locator('#productTable tr').count(), count);
