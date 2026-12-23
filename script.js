@@ -719,7 +719,11 @@ function changePage(step) {
 $('#previousPage').addEventListener('click', () => changePage(-1));
 $('#nextPage').addEventListener('click', () => changePage(1));
 $('#addProductTop').addEventListener('click', () => openProduct());
-$('#emptyState button').addEventListener('click', () => products.length ? clearFilters() : openProduct());
+$('#emptyState button').addEventListener('click', () => {
+  if (!products.length) return openProduct();
+  clearFilters();
+  search.focus();
+});
 $('#filterToggle').addEventListener('click', () => setFiltersOpen(filters.hidden));
 $('#reset').addEventListener('click', clearFilters);
 $('#measure').addEventListener('change', () => renderReport(categoryTotals()));
@@ -735,6 +739,10 @@ window.addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) syncInventory();
 });
 window.addEventListener('pageshow', syncInventory);
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => {
+  const previous = document.body.dataset.page;
+  route();
+  if (previous !== document.body.dataset.page) $('h1').focus({ preventScroll: true });
+});
 renderAll();
 route();

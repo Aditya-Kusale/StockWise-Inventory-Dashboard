@@ -35,7 +35,8 @@ async function exercise(browser, width) {
   assert.equal(await page.locator('#productTable tr').count(), 1);
   assert.match(await page.innerText('#productTable'), /Desk Organizer/);
   await page.fill('#searchInput', 'missing!');
-  await click('#emptyState button');
+  await page.locator('#emptyState button').press('Enter');
+  assert(await page.locator('#searchInput:focus').count(), 'Return to search after clearing an empty result');
   assert.equal(await page.locator('#productTable tr').count(), 7);
   await click('#notifications');
   await page.waitForSelector('body[data-page=inventory]');
@@ -56,8 +57,8 @@ async function exercise(browser, width) {
   await click('nav a[href="#categories"]');
   await page.waitForSelector('body[data-page=categories]');
   assert.equal(await page.locator('.category-card').count(), 3);
-  await click('.category-card:has-text("Office") .category-alert');
-  await page.waitForSelector('body[data-page=inventory]');
+  await page.locator('.category-card:has-text("Office") .category-alert').press('Enter');
+  await page.waitForSelector('body[data-page=inventory] h1:focus');
   assert.equal(await page.locator('#productTable tr').count(), 1);
   assert.match(await page.innerText('#productTable'), /Notebook Set/);
   await click('nav a[href="#categories"]');
