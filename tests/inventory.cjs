@@ -57,7 +57,13 @@ async function exercise(browser, width) {
   await click('nav a[href="#categories"]');
   await page.waitForSelector('body[data-page=categories]');
   assert.equal(await page.locator('.category-card').count(), 3);
-  await page.locator('.category-card:has-text("Office") .category-alert').press('Enter');
+  // Both categories now have one alert. Each must be identifiable by name alone.
+  const restock = category => page.getByRole('button', {
+    name: '1 product needs restocking in ' + category, exact: true
+  });
+  assert.equal(await restock('Electronics').count(), 1);
+  assert.equal(await restock('Office').count(), 1);
+  await restock('Office').press('Enter');
   await page.waitForSelector('body[data-page=inventory] h1:focus');
   assert.equal(await page.locator('#productTable tr').count(), 1);
   assert.match(await page.innerText('#productTable'), /Notebook Set/);

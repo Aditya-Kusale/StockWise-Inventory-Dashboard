@@ -383,6 +383,7 @@ function renderReport(entries) {
     if (entry.alerts) {
       const alerts = node('button', 'category-alert', entry.alerts === 1
         ? '1 product needs restocking' : entry.alerts + ' products need restocking');
+      alerts.setAttribute('aria-label', alerts.textContent + ' in ' + entry.name);
       alerts.prepend(icon('alert'));
       alerts.append(icon('next'));
       alerts.addEventListener('click', () => viewInventory(entry.name, 'restock'));

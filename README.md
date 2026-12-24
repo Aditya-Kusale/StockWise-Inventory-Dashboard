@@ -29,7 +29,7 @@ Visit [localhost:8000](http://localhost:8000).
 
 - **Overview** starts with seven editable sample products. The totals and chart cover the whole inventory, even when the table is filtered. Select a category in the chart legend to see its products.
 - **Inventory** shows unit price, quantity and total value per product. Press `/` to search by product, category or SKU. Use **Filters** to sort or narrow the list. On desktop, select a column heading to sort. Clearing an empty result returns focus to search. Switching views moves focus to the new heading. Changing table pages moves focus to the first product on the new page.
-- **Categories** compares unit counts, inventory value or product counts. Each card shows its share of the selected total. Select the card to see its inventory or the restock notice to open only the products that need attention.
+- **Categories** compares unit counts, inventory value or product counts. Each card shows its share of the selected total. Select the card to see its inventory or the restock notice to open only the products that need attention. Each restock button includes the category in its accessible name.
 - **Restock alerts** include products with zero to five units left. Select an alert to update its quantity. The bell opens the full list.
 - Select a product or its three-dot button to edit it. Choose **Delete** and confirm to remove it. Each product's value equals its unit price multiplied by its quantity.
 
