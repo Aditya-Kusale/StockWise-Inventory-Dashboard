@@ -149,6 +149,17 @@ async function exercise(browser, width) {
   await page.evaluate(key => localStorage.setItem(key, '[]'), storageKey);
   await page.reload();
   assert.equal(await page.innerText('#productCount'), '0');
+  await page.locator('#emptyState button').press('Enter');
+  await page.fill('#productName', 'First product');
+  await page.fill('#productCategory', 'Office');
+  await page.fill('#productPrice', '10');
+  await page.fill('#productQuantity', '3');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#productTable .product-cell:focus');
+  await page.keyboard.press('Enter');
+  await click('#deleteProduct');
+  await click('#confirmDelete');
+  await page.waitForSelector('#emptyState button:focus');
   // Nine-digit prices and quantities exceed the safe integer range in paise.
   await click('#importBtn');
   await upload(header + '\n,Large,Max,999999999.99,999999999,\n,Second,Max,999999998.77,999999999,');
@@ -216,6 +227,7 @@ async function twoTabs(browser) {
     assert(await second.isVisible('#productDialog'), 'A stale edit must not overwrite a newer quantity');
     assert.match(await second.innerText('#formError'), /another tab/);
     await second.keyboard.press('Escape');
+    await second.waitForSelector('[aria-label="Edit USB-C Hub"]:focus');
     await second.click('[aria-label="Edit USB-C Hub"]');
     assert.equal(await second.inputValue('#productQuantity'), '12');
     await second.click('#deleteProduct');
@@ -225,6 +237,7 @@ async function twoTabs(browser) {
     await second.click('#confirmDelete');
     assert.match(await second.innerText('#formError'), /another tab/);
     await second.keyboard.press('Escape');
+    await second.waitForSelector('[aria-label="Edit USB-C Hub"]:focus');
     await first.click('nav a[href="#inventory"]');
     await first.click('#importBtn');
     await first.setInputFiles('#csvFile', {

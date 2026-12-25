@@ -502,6 +502,15 @@ function focusAfterEdit() {
   (control ?? $('#emptyState button')).focus();
 }
 
+// Native focus restoration cannot find an opener hidden by the first save
+// or replaced when another tab refreshed the inventory during an edit.
+dialog.addEventListener('close', () => {
+  const active = document.activeElement;
+  if (dialog.open || (active !== document.body && active.getClientRects().length)) return;
+  if (editing) focusAfterEdit();
+  else ($('#productTable .product-cell') ?? $('#addProductTop')).focus();
+});
+
 function nextId(taken) {
   let id = Date.now();
   while (taken.has(id)) id++;
