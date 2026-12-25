@@ -579,6 +579,7 @@ function exportCSV(template = false) {
 
 // Read quoted commas, escaped quotes and CRLF without a network dependency.
 function parseCSV(text) {
+  if (text.includes('\0')) throw new Error('The file contains null bytes. Export a UTF-8 CSV without binary data and try again.');
   const rows = [];
   let row = [], field = '', quoted = false, closed = false;
   text = text.replace(/^\uFEFF/, '') + '\n';

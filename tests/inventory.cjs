@@ -111,6 +111,10 @@ async function exercise(browser, width) {
   await upload(header + "\n,\"'" + longName + '\",Test,2,1,');
   await page.waitForSelector('#confirmImport:enabled');
   assert((await page.innerText('#importPreview')).includes(longName));
+  await upload(header + '\n,Green\0Tea,Food,1,2,');
+  await page.locator('#importStatus.error').filter({hasText: 'null bytes'}).waitFor();
+  assert(await page.isDisabled('#confirmImport'));
+  assert(await page.isHidden('#importPreview'));
   await upload(header + '\n1e3,Invalid,Test,1,2,');
   await page.waitForSelector('#importStatus.error');
   assert(await page.isHidden('#importPreview'));
