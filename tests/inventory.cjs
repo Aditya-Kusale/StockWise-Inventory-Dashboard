@@ -249,10 +249,13 @@ async function twoTabs(browser) {
       buffer: Buffer.from('ID,Product,Category,Unit Price INR,Quantity,Inventory Value INR\n,Tea,Food,5,1,')
     });
     await first.waitForSelector('#confirmImport:enabled');
+    await first.focus('#confirmImport');
     await second.click('[aria-label="Edit USB-C Hub"]');
     await second.click('#deleteProduct');
     await second.click('#confirmDelete');
     await first.waitForSelector('#confirmImport:disabled');
+    assert(await first.locator('#csvFile:focus').count(), 'Return focus to file selection when the preview expires');
+    assert(await first.isHidden('#importPreview'));
     assert.match(await first.innerText('#importStatus'), /another tab/);
     await first.keyboard.press('Escape');
     await first.waitForSelector('[aria-label="Edit USB-C Hub"]', { state: 'detached' });

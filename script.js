@@ -130,6 +130,7 @@ function syncInventory() {
     csvFile.value = '';
     pendingImport = [];
     previewImport([]);
+    if (document.activeElement === confirmImport) csvFile.focus();
     confirmImport.disabled = true;
     importStatus.textContent = 'Inventory changed in another tab. Select the file again to check for duplicates.';
   }
