@@ -222,7 +222,17 @@ async function twoTabs(browser) {
     for (const page of [first, second]) {
       page.setDefaultTimeout(5000);
       await openInventory(page);
-      await page.click('[aria-label="Edit USB-C Hub"]');
+    }
+    const editHub = '[aria-label="Edit USB-C Hub"]';
+    await first.focus(editHub);
+    await second.click(editHub);
+    await second.fill('#productQuantity', '11');
+    await second.click('#productForm [type=submit]');
+    await first.waitForFunction(() =>
+      document.querySelector('#productTable [data-product-id="102"] td:nth-child(4)').textContent === '11');
+    assert(await first.locator(editHub + ':focus').count(), 'Keep keyboard focus on the refreshed edit button');
+    for (const page of [first, second]) {
+      await page.click(editHub);
     }
     await first.fill('#productQuantity', '12');
     await first.click('#productForm [type=submit]');
