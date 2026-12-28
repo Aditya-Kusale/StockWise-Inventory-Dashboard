@@ -27,6 +27,10 @@ async function exercise(browser, width) {
   });
   await openInventory(page);
   await checkLayout();
+  const table = page.getByRole('table', {name: 'Product inventory'});
+  const headers = table.getByRole('columnheader');
+  assert.equal(await headers.count(), 6, 'Dashboard omits the value column');
+  assert.equal(await headers.getByRole('button').count(), width <= 760 ? 0 : 4);
   assert.equal(await page.innerText('#inventoryValue'), '₹74,056');
   assert.equal(await page.innerText('#totalUnits'), '94');
   assert.equal(await page.innerText('#lowStockCount'), '3');
@@ -43,7 +47,12 @@ async function exercise(browser, width) {
   assert.equal(await page.locator('#productTable tr').count(), 3);
   await page.selectOption('#categoryFilter', 'Electronics');
   assert.equal(await page.locator('#productTable tr').count(), 2);
+  assert.equal(await headers.count(), 7);
+  for (const name of ['Product', 'Category', 'Unit price', 'Quantity', 'Value', 'Status', 'Actions']) {
+    assert.equal(await table.getByRole('columnheader', {name, exact: true}).count(), 1, name);
+  }
   await page.selectOption('#sortBy', 'quantity');
+  assert.equal(await table.getByRole('columnheader', {name: 'Quantity'}).getAttribute('aria-sort'), 'ascending');
   assert.match(await page.innerText('#productTable tr:first-child'), /LED Desk Lamp/);
   await checkLayout();
   await click('#productTable tr:first-child .product-cell');

@@ -141,6 +141,7 @@ th, td { padding: 13px 9px; border-bottom: 1px solid #ebeff5; overflow-wrap: any
 th:first-child, td:first-child { padding-left: var(--pad); }
 th:last-child, td:last-child { padding-right: max(10px, var(--pad) - 6px); width: 38px; }
 th { height: 42px; padding-block: 0; font-weight: 600; color: #62718a; font-size: 12.5px; background: #f7f9fc; border-top: 1px solid #ebeff5; }
+th .mobile-label { display: none; }
 th button { height: 40px; gap: 4px; position: relative; }
 th button:hover, th[aria-sort] button { color: var(--blue); }
 th button::after { content: '↑'; position: absolute; left: calc(100% + 2px); visibility: hidden; line-height: 1; }
@@ -280,7 +281,10 @@ input[type=file] { padding: 8px; }
   #filters { grid-template-columns: 1fr 1fr; }
   .summary::before { background-size: 44% auto; }
   table, tbody { display: block; }
-  thead { display: none; }
+  /* Preserve column names in the card layout. Mobile sorting uses Filters. */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  th button { display: none; }
+  th .mobile-label { display: inline; }
   tr { position: relative; display: grid; grid-template-columns: minmax(0, auto) 1fr auto; padding: 15px var(--pad); border-block-start: 1px solid var(--line); gap: 4px 14px; }
   td, td:first-child, td:last-child { display: block; padding: 0; border: 0; }
   tr:hover td { background: transparent; }
