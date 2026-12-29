@@ -496,6 +496,8 @@ function openProduct(product = null, restock = false) {
   editing = product;
   editOrigin = product && productFocus(String(product.id), restock);
   form.reset();
+  $('#productPrice').setCustomValidity('');
+  $('#productQuantity').setCustomValidity('');
   $('#dialogTitle').textContent = product ? 'Edit product' : 'Add product';
   $('#formError').textContent = '';
   $('#deleteProduct').hidden = !product;
@@ -540,6 +542,21 @@ function nextId(taken) {
   while (taken.has(id)) id++;
   return id;
 }
+
+// Native number inputs tolerate tiny step mismatches. Check the entered
+// digits before conversion to Number can round away a fraction of a paise or unit.
+function checkPrecision(input, places, message) {
+  input.addEventListener('input', () => {
+    const [mantissa, exponent = '0'] = input.value.split(/e/i);
+    const digits = mantissa.replace('-', '').replace('.', '').replace(/0+$/, '');
+    const whole = mantissa.replace('-', '').split('.')[0];
+    const valid = !digits || digits.length <= whole.length + Number(exponent) + places;
+    input.setCustomValidity(valid ? '' : message);
+  });
+}
+
+checkPrecision($('#productPrice'), 2, 'Enter a price with at most two decimal places.');
+checkPrecision($('#productQuantity'), 0, 'Enter a whole number of units.');
 
 form.addEventListener('submit', event => {
   event.preventDefault();

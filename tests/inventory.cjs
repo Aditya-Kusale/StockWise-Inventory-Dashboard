@@ -96,7 +96,18 @@ async function exercise(browser, width) {
   await click('#addProductTop');
   await page.fill('#productName', sampleName);
   await page.fill('#productCategory', '__proto__');
-  await page.fill('#productPrice', '9.99');
+  await page.fill('#productQuantity', '3');
+  for (const price of ['1e-10', '9.99000000000000001']) {
+    await page.fill('#productPrice', price);
+    await click('#productForm [type=submit]');
+    assert(await page.isVisible('#productDialog'));
+    assert(await page.locator('#productPrice:invalid').count());
+  }
+  await page.fill('#productPrice', '999e-2');
+  assert(await page.locator('#productPrice:valid').count());
+  await page.fill('#productQuantity', '3.00000000000000001');
+  await click('#productForm [type=submit]');
+  assert(await page.locator('#productQuantity:invalid').count());
   await page.fill('#productQuantity', '3.7');
   await click('#productForm [type=submit]');
   assert(await page.isVisible('#productDialog'));
@@ -110,6 +121,7 @@ async function exercise(browser, width) {
   const file = page.waitForEvent('download');
   await click('#exportBtn');
   const csv = await readFile(await (await file).path(), 'utf8');
+  assert(csv.includes('"9.99","3","29.97"'));
   assert(csv.includes(`"'=A1,""Office""`));
   await click('#productTable tr:first-child .product-cell');
   await click('#deleteProduct');
