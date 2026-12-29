@@ -126,9 +126,23 @@ function syncInventory() {
   if (storageBlocked) return;
   const activeRow = document.activeElement.closest('#productTable tr, #stockAlerts .alert');
   const focus = activeRow && productFocus(activeRow.dataset.productId, activeRow.matches('.alert'));
+  const category = document.activeElement.closest('.legend-row, .category-card');
+  const wasAlert = document.activeElement.matches('.category-alert');
   products = latest;
   renderAll();
   if (focus) restoreProductFocus(focus);
+  if (category) {
+    // Counts and ordering can change, so match by category rather than position.
+    const legend = category.matches('.legend-row');
+    const rows = document.querySelectorAll(legend ? '.legend-row' : '.category-card');
+    const match = [...rows].find(row => row.dataset.category === category.dataset.category);
+    if (legend) {
+      (match ?? $('a[aria-label="View all categories"]')).focus();
+    } else {
+      const alert = wasAlert && match?.querySelector('.category-alert');
+      (alert || match?.querySelector('.comparison-row') || $('#measure')).focus();
+    }
+  }
   if ($('#importDialog').open && csvFile.files.length) {
     csvFile.value = '';
     pendingImport = [];
@@ -333,6 +347,7 @@ function renderChart(entries, total) {
     const percentage = total ? entry.units * 100 / total : 0;
     if (percentage) segment(colors[i], percentage);
     const row = node('button', 'legend-row');
+    if (!entry.grouped) row.dataset.category = entry.name;
     const dot = node('span', 'swatch');
     dot.style.backgroundColor = colors[i];
     row.append(dot, node('span', '', entry.name), node('strong', '', formatNumber(entry.units)),
@@ -356,6 +371,7 @@ function renderReport(entries) {
   if (!sorted.length) report.append(node('p', 'empty', 'Add a product to start a category.'));
   sorted.forEach(entry => {
     const card = node('article', 'panel category-card');
+    card.dataset.category = entry.name;
     const btn = node('button', 'comparison-row');
     const heading = node('span', 'category-name');
     heading.append(node('strong', '', entry.name), icon('arrow'));

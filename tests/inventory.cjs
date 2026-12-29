@@ -225,6 +225,7 @@ async function exercise(browser, width) {
   try {
     await focusAfterRestock(browser);
     await twoTabs(browser);
+    for (const width of [1440, 390]) await categoryFocus(browser, width);
     for (const width of [1440, 768, 390, 320]) await exercise(browser, width);
   } finally {
     await browser.close();
@@ -316,5 +317,36 @@ async function focusAfterRestock(browser) {
     console.log('Passed alert, edit and empty-result keyboard checks');
   } finally {
     await page.close();
+  }
+}
+
+async function categoryFocus(browser, width) {
+  const context = await browser.newContext({ viewport: { width, height: 880 } });
+  try {
+    const first = await context.newPage();
+    const second = await context.newPage();
+    for (const page of [first, second]) {
+      page.setDefaultTimeout(5000);
+      await openInventory(page);
+    }
+    async function update(selector, quantity, target) {
+      const control = first.locator(selector);
+      await control.focus();
+      const old = await control.elementHandle();
+      await second.click('[aria-label="Edit Notebook Set"]');
+      await second.fill('#productQuantity', quantity);
+      await second.click('#productForm [type=submit]');
+      await old.waitForElementState('hidden');
+      assert(await first.locator(target + ':focus').count(), 'Expected focus on ' + target);
+    }
+    const legend = '.legend-row:has-text("Office")';
+    await update(legend, '2', legend);
+    await first.click('nav a[href="#categories"]');
+    const office = '.category-card:has-text("Office") ';
+    await update(office + '.comparison-row', '1', office + '.comparison-row');
+    await update(office + '.category-alert', '30', office + '.comparison-row');
+    console.log('Passed category focus at', width);
+  } finally {
+    await context.close();
   }
 }
