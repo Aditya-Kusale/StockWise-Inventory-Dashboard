@@ -63,6 +63,14 @@ async function exercise(browser, width) {
   await click('nav a[href="#dashboard"]');
   await page.waitForSelector('body[data-page=dashboard]');
   assert.equal(await page.innerText('#lowStockCount'), '2');
+  await click('nav a[href="#inventory"]');
+  await page.waitForSelector('body[data-page=inventory]');
+  await click('[aria-label="Edit USB-C Hub"]');
+  await click('#deleteProduct');
+  await page.goBack();
+  await page.waitForSelector('body[data-page=dashboard] h1:focus');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert(await page.isVisible('[aria-label="Edit USB-C Hub"]'));
   await click('nav a[href="#categories"]');
   await page.waitForSelector('body[data-page=categories]');
   assert.equal(await page.locator('.category-card').count(), 3);

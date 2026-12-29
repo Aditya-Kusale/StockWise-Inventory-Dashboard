@@ -761,7 +761,11 @@ window.addEventListener('pageshow', syncInventory);
 window.addEventListener('hashchange', () => {
   const previous = document.body.dataset.page;
   route();
-  if (previous !== document.body.dataset.page) $('h1').focus({ preventScroll: true });
+  if (previous !== document.body.dataset.page) {
+    // The delete confirmation sits on top of the product editor.
+    for (const modal of [...document.querySelectorAll('dialog[open]')].reverse()) modal.close('cancel');
+    $('h1').focus({ preventScroll: true });
+  }
 });
 renderAll();
 route();
