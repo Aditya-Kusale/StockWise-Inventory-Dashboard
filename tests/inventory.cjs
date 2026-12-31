@@ -223,6 +223,24 @@ async function exercise(browser, width) {
   await page.selectOption('#measure', 'value');
   assert.equal((await page.innerText('.category-metric b')).replaceAll(',', ''), expected);
   await checkLayout();
+  // Same-name products must stay distinguishable all the way to confirmation.
+  await page.evaluate(key => localStorage.setItem(key, JSON.stringify([101, 102].map(id =>
+    ({id, name:'Adapter', category:'Office', quantity:2, price:10})))), storageKey);
+  await openInventory(page);
+  for (const id of [101, 102]) {
+    const identifier = 'SKU-' + id;
+    const alert = page.locator('#stockAlerts').getByRole('button', {name: new RegExp(identifier)});
+    await alert.press('Enter');
+    assert((await page.innerText('#dialogTitle')).includes(identifier));
+    await page.locator('#deleteProduct').press('Enter');
+    assert((await page.innerText('#deleteText')).includes(identifier));
+    assert.equal(await page.getAttribute('#deleteDialog', 'aria-describedby'), 'deleteText');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await alert.evaluate(el => el.scrollIntoView());
+    await checkLayout();
+  }
+  assert.equal(await page.locator('#stockAlerts .alert').count(), 2);
   await page.evaluate(key => localStorage.setItem(key, 'damaged'), storageKey);
   await page.reload();
   assert(await page.isVisible('#storageWarning'));

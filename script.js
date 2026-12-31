@@ -230,12 +230,15 @@ function renderRow(product) {
   const name = node('button', 'product-cell');
   row.dataset.productId = product.id;
   const description = node('span', '', product.name);
-  description.append(node('small', '', sku(product.id)));
+  const identifier = node('small', '', sku(product.id));
+  identifier.id = sku(product.id);
+  description.append(identifier);
   name.append(thumbnail(product), description);
   name.addEventListener('click', () => openProduct(product));
   const status = statusFor(product.quantity);
   const edit = node('button', 'icon-btn');
-  edit.title = 'Edit or delete ' + product.name;
+  edit.title = 'Edit or delete ' + product.name + ' · ' + sku(product.id);
+  edit.setAttribute('aria-describedby', identifier.id);
   edit.setAttribute('aria-label', 'Edit ' + product.name);
   edit.append(icon('dots'));
   edit.addEventListener('click', () => openProduct(product));
@@ -292,7 +295,9 @@ function renderAlerts() {
     const btn = node('button', 'alert');
     btn.dataset.productId = item.id;
     const status = statusFor(item.quantity);
-    btn.append(thumbnail(item), node('span', '', item.name),
+    const label = node('span', '', item.name);
+    label.append(node('small', '', sku(item.id)));
+    btn.append(thumbnail(item), label,
       node('span', status.key, item.quantity ? item.quantity + ' left' : status.name));
     btn.title = 'Update stock for ' + item.name;
     btn.addEventListener('click', () => openProduct(item, true));
@@ -498,7 +503,7 @@ function openProduct(product = null, restock = false) {
   form.reset();
   $('#productPrice').setCustomValidity('');
   $('#productQuantity').setCustomValidity('');
-  $('#dialogTitle').textContent = product ? 'Edit product' : 'Add product';
+  $('#dialogTitle').textContent = product ? 'Edit product · ' + sku(product.id) : 'Add product';
   $('#formError').textContent = '';
   $('#deleteProduct').hidden = !product;
   if (product) {
@@ -584,7 +589,7 @@ form.addEventListener('submit', event => {
 });
 
 $('#deleteProduct').addEventListener('click', () => {
-  $('#deleteText').textContent = 'Remove “' + editing.name + '” from inventory? This cannot be undone.';
+  $('#deleteText').textContent = 'Remove “' + editing.name + '” (' + sku(editing.id) + ') from inventory? This cannot be undone.';
   $('#deleteDialog').showModal();
 });
 $('#confirmDelete').addEventListener('click', () => {
