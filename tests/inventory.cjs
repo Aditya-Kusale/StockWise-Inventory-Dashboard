@@ -318,7 +318,33 @@ async function twoTabs(browser) {
     await first.keyboard.press('Escape');
     await first.waitForSelector('[aria-label="Edit USB-C Hub"]', { state: 'detached' });
     assert.equal(await first.innerText('#totalProducts'), '6');
-    console.log('Passed two-tab edit and delete checks');
+    // Simulate another tab growing and shrinking the inventory across page boundaries.
+    async function resizeInventory(count) {
+      await second.evaluate(([key, n]) => {
+        const products = Array.from({ length: n }, (_, i) => ({
+          id: i + 1, name: 'Item ' + i, category: 'Office', price: 10, quantity: 2
+        }));
+        localStorage.setItem(key, JSON.stringify(products));
+      }, [storageKey, count]);
+      await first.waitForFunction(n => document.querySelector('#totalProducts').textContent === String(n), count);
+    }
+    await first.click('nav [href="#inventory"]');
+    for (const width of [1440, 320]) {
+      await first.setViewportSize({ width, height: 850 });
+      await resizeInventory(10);
+      await first.focus('#nextPage');
+      await resizeInventory(9);
+      assert(await first.locator('#nextPage:focus').count());
+      await resizeInventory(8);
+      await first.waitForSelector('#productTable tr:first-child .product-cell:focus');
+      await resizeInventory(9);
+      await first.focus('#nextPage');
+      await resizeInventory(0);
+      await first.waitForSelector('#emptyState button:focus');
+      await resizeInventory(1);
+      await first.waitForSelector('#productTable .product-cell:focus');
+    }
+    console.log('Passed two-tab edit, delete and pagination focus checks');
   } finally {
     await context.close();
   }

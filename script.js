@@ -124,6 +124,7 @@ function syncInventory() {
   }
   const latest = loadProducts();
   if (storageBlocked) return;
+  const tableButton = document.activeElement.closest('#pages button, #emptyState button');
   const activeRow = document.activeElement.closest('#productTable tr, #stockAlerts .alert');
   const focus = activeRow && productFocus(activeRow.dataset.productId, activeRow.matches('.alert'));
   const category = document.activeElement.closest('.legend-row, .category-card');
@@ -131,6 +132,9 @@ function syncInventory() {
   products = latest;
   renderAll();
   if (focus) restoreProductFocus(focus);
+  if (tableButton && (tableButton.disabled || tableButton.closest('[hidden]'))) {
+    ($('#productTable .product-cell') ?? $('#emptyState button')).focus();
+  }
   if (category) {
     // Counts and ordering can change, so match by category rather than position.
     const legend = category.matches('.legend-row');
